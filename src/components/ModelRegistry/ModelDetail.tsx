@@ -43,7 +43,16 @@ function formatArchType(a: string): string {
 
 function formatShapes(shapes: any[] | null): string {
   if (!shapes || shapes.length === 0) return 'Not available';
-  return shapes.map((s) => (Array.isArray(s) ? `[${s.join(', ')}]` : String(s))).join(', ');
+  return shapes
+    .map((s) => {
+      if (Array.isArray(s)) return `[${s.join(', ')}]`;
+      if (s && typeof s === 'object' && 'shape' in s) {
+        const label = s.name ? `${s.name}: ` : '';
+        return `${label}[${Array.isArray(s.shape) ? s.shape.join(', ') : s.shape}]`;
+      }
+      return String(s);
+    })
+    .join(', ');
 }
 
 // ── Stat card ─────────────────────────────────────────────────────────────────
