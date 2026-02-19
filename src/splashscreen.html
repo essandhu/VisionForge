@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VisionForge</title>
+    <style>
+      *, *::before, *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background-color: #07070f;
+        color: #e2e8f0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter",
+                     Roboto, Helvetica, Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        user-select: none;
+      }
+
+      .container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+        gap: 0;
+      }
+
+      /* ── Logo mark ── */
+      .logo-mark {
+        width: 64px;
+        height: 64px;
+        margin-bottom: 20px;
+        position: relative;
+      }
+
+      .logo-mark svg {
+        width: 100%;
+        height: 100%;
+      }
+
+      /* ── Wordmark ── */
+      .wordmark {
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: -0.5px;
+        color: #f1f5f9;
+        line-height: 1;
+        margin-bottom: 6px;
+      }
+
+      .wordmark span {
+        color: #818cf8; /* indigo-400 */
+      }
+
+      /* ── Tagline ── */
+      .tagline {
+        font-size: 12px;
+        font-weight: 400;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #475569; /* slate-600 */
+        margin-bottom: 44px;
+      }
+
+      /* ── Spinner ── */
+      .spinner-track {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        border: 2px solid #1e293b; /* slate-800 */
+        border-top-color: #818cf8; /* indigo-400 */
+        animation: spin 0.9s linear infinite;
+        margin-bottom: 20px;
+      }
+
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+
+      /* ── Status text ── */
+      .status {
+        font-size: 11px;
+        color: #334155; /* slate-700 */
+        letter-spacing: 0.04em;
+      }
+
+      /* ── Version pill ── */
+      .version {
+        position: absolute;
+        bottom: 16px;
+        right: 16px;
+        font-size: 10px;
+        color: #1e293b;
+        letter-spacing: 0.05em;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- Geometric logo mark: overlapping hexagonal frames suggesting a lens/aperture -->
+      <div class="logo-mark">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Outer hexagon frame -->
+          <polygon
+            points="32,4 58,18 58,46 32,60 6,46 6,18"
+            stroke="#4f46e5"
+            stroke-width="2"
+            fill="none"
+            opacity="0.5"
+          />
+          <!-- Inner rotated hexagon -->
+          <polygon
+            points="32,12 52,22 52,42 32,52 12,42 12,22"
+            stroke="#818cf8"
+            stroke-width="1.5"
+            fill="none"
+            opacity="0.6"
+          />
+          <!-- Central aperture dot -->
+          <circle cx="32" cy="32" r="6" fill="#818cf8" opacity="0.9" />
+          <!-- Radial spokes -->
+          <line x1="32" y1="14" x2="32" y2="22" stroke="#6366f1" stroke-width="1.5" opacity="0.7"/>
+          <line x1="32" y1="42" x2="32" y2="50" stroke="#6366f1" stroke-width="1.5" opacity="0.7"/>
+          <line x1="14" y1="23" x2="21" y2="27" stroke="#6366f1" stroke-width="1.5" opacity="0.7"/>
+          <line x1="43" y1="37" x2="50" y2="41" stroke="#6366f1" stroke-width="1.5" opacity="0.7"/>
+          <line x1="14" y1="41" x2="21" y2="37" stroke="#6366f1" stroke-width="1.5" opacity="0.7"/>
+          <line x1="43" y1="27" x2="50" y2="23" stroke="#6366f1" stroke-width="1.5" opacity="0.7"/>
+        </svg>
+      </div>
+
+      <div class="wordmark">Vision<span>Forge</span></div>
+      <div class="tagline">Vision Model Benchmarking Studio</div>
+
+      <div class="spinner-track"></div>
+      <div class="status">Starting sidecar&hellip;</div>
+    </div>
+
+    <div class="version">v0.1.0</div>
+  </body>
+</html>
