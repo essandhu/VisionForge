@@ -65,14 +65,14 @@ HuggingFace Hub — and immediately see model metadata without running inference
   3. User can open a .safetensors file and see its architecture metadata
   4. User can search HuggingFace Hub, select a model, and watch it download with a progress bar — model is usable after download completes
   5. Model registry panel shows all loaded models with their format, architecture, and input/output shape metadata
-**Plans:** 4/5 plans executed
+**Plans:** 5 plans
 
 Plans:
 - [x] 02-01-PLAN.md -- Python model inspector (PyTorch/ONNX/SafeTensors), sidecar API, SQLite models table, Rust Tauri commands
 - [x] 02-02-PLAN.md -- Dialog plugin, model registry sidebar panel, model cards with format badges, drag-drop loading
 - [x] 02-03-PLAN.md -- Model detail view with format-aware metadata sections, expandable layer tree, name/tag editing
 - [x] 02-04-PLAN.md -- HuggingFace Hub search, download with SSE progress streaming, paste-URL support
-- [ ] 02-05-PLAN.md -- Phase 2 UAT and validation checkpoint
+- [ ] 02-05-PLAN.md -- Gap closure: fix react-resizable-panels v4 sizing (pixels vs percentages) in App.tsx
 
 ### Phase 3: Dataset Registry
 **Goal**: Users can load any supported dataset format and browse sample images with
@@ -185,7 +185,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 7/7 | Complete   | 2026-02-19 |
-| 2. Model Registry | 3/4 | In Progress|  |
+| 2. Model Registry | 4/5 | In Progress|  |
 | 3. Dataset Registry | 0/TBD | Not started | - |
 | 4. Benchmark Execution | 0/TBD | Not started | - |
 | 5. Results and Error Analysis | 0/TBD | Not started | - |
