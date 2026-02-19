@@ -2,6 +2,7 @@ mod db;
 mod sidecar;
 
 use std::sync::{Arc, Mutex};
+use tauri::{Emitter, Manager};
 use sidecar::SidecarState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
