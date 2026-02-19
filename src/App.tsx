@@ -1,12 +1,23 @@
 import { useState, useEffect } from "react";
+import { Panel, Group as PanelGroup, Separator as PanelResizeHandle } from "react-resizable-panels";
 import { StatusDashboard } from "./components/StatusDashboard";
 import { StatusBar } from "./components/StatusBar";
 import { DevConsole } from "./components/DevConsole";
+import { ModelRegistryPanel } from "./components/ModelRegistry/ModelRegistryPanel";
 import { useSidecarHealth } from "./hooks/useSidecarHealth";
+import { useModelRegistry } from "./hooks/useModelRegistry";
 
 function App() {
   const [devConsoleOpen, setDevConsoleOpen] = useState(false);
   const health = useSidecarHealth();
+  const {
+    models,
+    loading,
+    selectedModelId,
+    selectModel,
+    loadModelFile,
+    removeModel,
+  } = useModelRegistry();
 
   // Global keyboard shortcut: Ctrl+Shift+D toggles the developer console
   useEffect(() => {
@@ -23,7 +34,30 @@ function App() {
   return (
     // pb-8 = 32px bottom padding so content clears the fixed StatusBar
     <div className="flex flex-col min-h-screen bg-gray-950 text-gray-100 pb-8">
-      <StatusDashboard health={health} />
+      <PanelGroup orientation="horizontal" className="flex-1 min-h-0">
+        {/* Left sidebar: Model Registry */}
+        <Panel defaultSize={25} minSize={15} maxSize={40}>
+          <ModelRegistryPanel
+            models={models}
+            loading={loading}
+            selectedModelId={selectedModelId}
+            onSelectModel={selectModel}
+            onLoadModelFile={loadModelFile}
+            onRemoveModel={removeModel}
+          />
+        </Panel>
+
+        {/* Resize handle */}
+        <PanelResizeHandle className="w-1 bg-gray-800 hover:bg-blue-500 transition-colors cursor-col-resize" />
+
+        {/* Main content area */}
+        <Panel defaultSize={75}>
+          <div className="h-full overflow-y-auto">
+            {/* Show StatusDashboard until ModelDetail is built in Plan 03 */}
+            <StatusDashboard health={health} />
+          </div>
+        </Panel>
+      </PanelGroup>
 
       {/* DevConsole is always mounted (collects events even when hidden) */}
       <DevConsole
