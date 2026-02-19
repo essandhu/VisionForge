@@ -7,7 +7,7 @@ interface UseModelRegistryReturn {
   error: string | null;
   selectedModelId: string | null;
   selectModel: (id: string | null) => void;
-  loadModelFile: (filePath: string) => Promise<void>;
+  loadModelFile: (filePath: string, hubRepoId?: string) => Promise<void>;
   removeModel: (id: string) => Promise<void>;
   updateModelEntry: (id: string, displayName?: string, tags?: string[]) => Promise<void>;
   refreshModels: () => Promise<void>;
@@ -45,9 +45,9 @@ export function useModelRegistry(): UseModelRegistryReturn {
     })();
   }, [refreshModels]);
 
-  const loadModelFile = useCallback(async (filePath: string) => {
+  const loadModelFile = useCallback(async (filePath: string, hubRepoId?: string) => {
     setError(null);
-    const model = await loadModel(filePath);
+    const model = await loadModel(filePath, hubRepoId);
     setModels((prev) => sortModels([...prev, model]));
     setSelectedModelId(model.id);
   }, []);

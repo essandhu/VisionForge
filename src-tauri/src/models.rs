@@ -68,9 +68,13 @@ fn derive_display_name(file_path: &str) -> String {
 
 /// Load a model file: call the sidecar inspect endpoint, persist to SQLite,
 /// and return the full model record as JSON.
+///
+/// When `hub_repo_id` is provided, the model record is stored with
+/// source="huggingface" and the repo ID for traceability.
 #[tauri::command]
 pub async fn load_model(
     file_path: String,
+    hub_repo_id: Option<String>,
     state: State<'_, DbPool>,
 ) -> Result<Value, String> {
     let pool = &state.0;
@@ -114,19 +118,22 @@ pub async fn load_model(
     let id = generate_id();
     let display_name = derive_display_name(&file_path);
     let metadata_json = metadata.to_string();
+    let source = if hub_repo_id.is_some() { "huggingface" } else { "local" };
 
     // ── Persist to SQLite ──────────────────────────────────────────────────
     sqlx::query(
         r#"
-        INSERT INTO models (id, display_name, source, format, file_path, file_size_bytes, tags, metadata)
-        VALUES (?1, ?2, 'local', ?3, ?4, ?5, '[]', ?6)
+        INSERT INTO models (id, display_name, source, format, file_path, file_size_bytes, hub_repo_id, tags, metadata)
+        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, '[]', ?8)
         "#,
     )
     .bind(&id)
     .bind(&display_name)
+    .bind(source)
     .bind(&format)
     .bind(&file_path)
     .bind(file_size_bytes)
+    .bind(&hub_repo_id)
     .bind(&metadata_json)
     .execute(pool)
     .await
@@ -137,11 +144,11 @@ pub async fn load_model(
         "id": id,
         "project_id": null,
         "display_name": display_name,
-        "source": "local",
+        "source": source,
         "format": format,
         "file_path": file_path,
         "file_size_bytes": file_size_bytes,
-        "hub_repo_id": null,
+        "hub_repo_id": hub_repo_id,
         "tags": [],
         "metadata": metadata,
         "created_at": chrono_now(),

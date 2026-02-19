@@ -4,13 +4,14 @@ import { Model } from '../../lib/models';
 import { useModelDrop } from '../../hooks/useModelDrop';
 import { ModelList } from './ModelList';
 import { DiskUsageSummary } from './DiskUsageSummary';
+import { HubSearchModal } from './HubSearchModal';
 
 interface ModelRegistryPanelProps {
   models: Model[];
   loading: boolean;
   selectedModelId: string | null;
   onSelectModel: (id: string | null) => void;
-  onLoadModelFile: (filePath: string) => Promise<void>;
+  onLoadModelFile: (filePath: string, hubRepoId?: string) => Promise<void>;
   onRemoveModel: (id: string) => Promise<void>;
 }
 
@@ -24,6 +25,7 @@ export function ModelRegistryPanel({
 }: ModelRegistryPanelProps) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isHubOpen, setIsHubOpen] = useState(false);
 
   // Handle files dropped onto the panel
   const handleFilesDropped = useCallback(
@@ -72,6 +74,21 @@ export function ModelRegistryPanel({
     }
   }
 
+  const handleHubDownloadComplete = useCallback(
+    async (filePath: string, repoId: string) => {
+      setLoadError(null);
+      try {
+        setIsLoading(true);
+        await onLoadModelFile(filePath, repoId);
+      } catch (err) {
+        setLoadError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [onLoadModelFile],
+  );
+
   const isEmpty = !loading && models.length === 0;
 
   return (
@@ -95,24 +112,40 @@ export function ModelRegistryPanel({
         <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
           Model Registry
         </span>
-        <button
-          onClick={handleLoadButtonClick}
-          disabled={isLoading}
-          className="flex items-center gap-1 px-2 py-1 text-xs bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded transition-colors"
-          title="Load model file"
-        >
-          {isLoading ? (
-            <svg className="w-3 h-3 animate-spin" viewBox="0 0 24 24" fill="none">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4l3-3-3-3v4a8 8 0 00-8 8h4z" />
-            </svg>
-          ) : (
+        <div className="flex items-center gap-1.5">
+          {/* HuggingFace Hub button */}
+          <button
+            onClick={() => setIsHubOpen(true)}
+            disabled={isLoading}
+            className="flex items-center gap-1 px-2 py-1 text-xs bg-orange-700 hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded transition-colors"
+            title="Search HuggingFace Hub"
+          >
             <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
             </svg>
-          )}
-          Load Model
-        </button>
+            HuggingFace
+          </button>
+
+          {/* Load local model button */}
+          <button
+            onClick={handleLoadButtonClick}
+            disabled={isLoading}
+            className="flex items-center gap-1 px-2 py-1 text-xs bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded transition-colors"
+            title="Load model file"
+          >
+            {isLoading ? (
+              <svg className="w-3 h-3 animate-spin" viewBox="0 0 24 24" fill="none">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4l3-3-3-3v4a8 8 0 00-8 8h4z" />
+              </svg>
+            ) : (
+              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+              </svg>
+            )}
+            Load Model
+          </button>
+        </div>
       </div>
 
       {/* Inline error message */}
@@ -183,6 +216,13 @@ export function ModelRegistryPanel({
 
       {/* Disk usage footer */}
       <DiskUsageSummary models={models} />
+
+      {/* HuggingFace Hub search modal */}
+      <HubSearchModal
+        isOpen={isHubOpen}
+        onClose={() => setIsHubOpen(false)}
+        onDownloadComplete={handleHubDownloadComplete}
+      />
     </div>
   );
 }

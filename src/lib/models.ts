@@ -35,8 +35,11 @@ export interface LayerEntry {
   op_type?: string; // ONNX nodes
 }
 
-export async function loadModel(filePath: string): Promise<Model> {
-  return invoke<Model>('load_model', { filePath });
+export async function loadModel(filePath: string, hubRepoId?: string): Promise<Model> {
+  return invoke<Model>('load_model', {
+    filePath,
+    hubRepoId: hubRepoId ?? null,
+  });
 }
 
 export async function listModels(): Promise<Model[]> {
