@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Model, loadModel, listModels, deleteModel } from '../lib/models';
+import { Model, loadModel, listModels, deleteModel, updateModel } from '../lib/models';
 
 interface UseModelRegistryReturn {
   models: Model[];
@@ -9,6 +9,7 @@ interface UseModelRegistryReturn {
   selectModel: (id: string | null) => void;
   loadModelFile: (filePath: string) => Promise<void>;
   removeModel: (id: string) => Promise<void>;
+  updateModelEntry: (id: string, displayName?: string, tags?: string[]) => Promise<void>;
   refreshModels: () => Promise<void>;
 }
 
@@ -61,6 +62,16 @@ export function useModelRegistry(): UseModelRegistryReturn {
     setSelectedModelId(id);
   }, []);
 
+  const updateModelEntry = useCallback(
+    async (id: string, displayName?: string, tags?: string[]) => {
+      const updated = await updateModel(id, displayName, tags);
+      setModels((prev) =>
+        sortModels(prev.map((m) => (m.id === id ? updated : m))),
+      );
+    },
+    [],
+  );
+
   return {
     models,
     loading,
@@ -69,6 +80,7 @@ export function useModelRegistry(): UseModelRegistryReturn {
     selectModel,
     loadModelFile,
     removeModel,
+    updateModelEntry,
     refreshModels,
   };
 }

@@ -4,6 +4,7 @@ import { StatusDashboard } from "./components/StatusDashboard";
 import { StatusBar } from "./components/StatusBar";
 import { DevConsole } from "./components/DevConsole";
 import { ModelRegistryPanel } from "./components/ModelRegistry/ModelRegistryPanel";
+import { ModelDetail } from "./components/ModelRegistry/ModelDetail";
 import { useSidecarHealth } from "./hooks/useSidecarHealth";
 import { useModelRegistry } from "./hooks/useModelRegistry";
 
@@ -17,6 +18,7 @@ function App() {
     selectModel,
     loadModelFile,
     removeModel,
+    updateModelEntry,
   } = useModelRegistry();
 
   // Global keyboard shortcut: Ctrl+Shift+D toggles the developer console
@@ -30,6 +32,14 @@ function App() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
+
+  const selectedModel = selectedModelId
+    ? models.find((m) => m.id === selectedModelId) ?? null
+    : null;
+
+  function handleRemoveModel(id: string) {
+    removeModel(id);
+  }
 
   return (
     // pb-8 = 32px bottom padding so content clears the fixed StatusBar
@@ -53,8 +63,15 @@ function App() {
         {/* Main content area */}
         <Panel defaultSize={75}>
           <div className="h-full overflow-y-auto">
-            {/* Show StatusDashboard until ModelDetail is built in Plan 03 */}
-            <StatusDashboard health={health} />
+            {selectedModel ? (
+              <ModelDetail
+                model={selectedModel}
+                onUpdate={updateModelEntry}
+                onRemove={handleRemoveModel}
+              />
+            ) : (
+              <StatusDashboard health={health} />
+            )}
           </div>
         </Panel>
       </PanelGroup>
