@@ -19,6 +19,20 @@ dist/
 
 # Tauri
 src-tauri/WixTools/
+src-tauri/gen/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+sidecar/.venv/
+
+# Model files (large binaries)
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.bin
 
 # dotenv
 .env
@@ -34,3 +48,9 @@ npm-debug.log*
 .idea/
 *.swp
 *.swo
+
+# Claude Code
+.claude/
+
+# Accidental pip output
+=*
