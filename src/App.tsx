@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Panel, Group as PanelGroup, Separator as PanelResizeHandle } from "react-resizable-panels";
+import { Group, Panel, Separator } from "react-resizable-panels";
 import { StatusDashboard } from "./components/StatusDashboard";
 import { StatusBar } from "./components/StatusBar";
 import { DevConsole } from "./components/DevConsole";
@@ -42,11 +42,11 @@ function App() {
   }
 
   return (
-    // pb-8 = 32px bottom padding so content clears the fixed StatusBar
-    <div className="flex flex-col min-h-screen bg-gray-950 text-gray-100 pb-8">
-      <PanelGroup orientation="horizontal" className="flex-1 min-h-0">
-        {/* Left sidebar: Model Registry */}
-        <Panel defaultSize={25} minSize={15} maxSize={40}>
+    // h-screen = exactly viewport height (no page-level scroll); pb-8 clears fixed StatusBar
+    <div className="flex flex-col h-screen bg-gray-950 text-gray-100 pb-8">
+      <Group orientation="horizontal" className="flex-1 min-h-0">
+        {/* Left sidebar: Model Registry — 25% default, 280px min (fits toolbar buttons), 40% max */}
+        <Panel defaultSize="25%" minSize="280px" maxSize="40%">
           <ModelRegistryPanel
             models={models}
             loading={loading}
@@ -58,10 +58,10 @@ function App() {
         </Panel>
 
         {/* Resize handle */}
-        <PanelResizeHandle className="w-1 bg-gray-800 hover:bg-blue-500 transition-colors cursor-col-resize" />
+        <Separator className="w-1 bg-gray-800 hover:bg-blue-500 transition-colors cursor-col-resize" />
 
         {/* Main content area */}
-        <Panel defaultSize={75}>
+        <Panel defaultSize="75%">
           <div className="h-full overflow-y-auto">
             {selectedModel ? (
               <ModelDetail
@@ -74,7 +74,7 @@ function App() {
             )}
           </div>
         </Panel>
-      </PanelGroup>
+      </Group>
 
       {/* DevConsole is always mounted (collects events even when hidden) */}
       <DevConsole
