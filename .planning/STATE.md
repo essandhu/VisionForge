@@ -83,6 +83,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-02-19
-Stopped at: Completed 01-07-PLAN.md (gap closure: DB status shape + tauri-plugin-http — all Phase 1 UAT gaps closed)
-Resume file: .planning/phases/02-*/02-01-PLAN.md (next phase)
+Last session: 2026-02-18
+Stopped at: Phase 2 context gathered
+Resume file: .planning/phases/02-model-registry/02-CONTEXT.md
