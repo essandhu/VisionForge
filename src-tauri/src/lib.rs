@@ -1,4 +1,5 @@
 mod db;
+mod models;
 mod sidecar;
 
 use std::sync::{Arc, Mutex};
@@ -59,6 +60,10 @@ pub fn run() {
             get_db_status,
             sidecar::get_sidecar_status,
             sidecar::restart_sidecar,
+            models::load_model,
+            models::list_models,
+            models::delete_model,
+            models::update_model,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
