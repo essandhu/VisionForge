@@ -1,0 +1,246 @@
+"""Datasets router — exposes dataset inspection, sample listing, and thumbnail endpoints."""
+
+import io
+import uuid
+
+from fastapi import APIRouter, Query
+from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel
+
+from sidecar.services.dataset_inspector import (
+    get_sample_annotations,
+    inspect_dataset,
+)
+
+router = APIRouter(prefix="/datasets", tags=["datasets"])
+
+# Module-level cache: keyed by dataset_id → dataset metadata dict.
+# Populated by POST /datasets/inspect.  Consumed by samples and thumbnail
+# endpoints to avoid re-parsing annotation files on every request.
+_datasets_cache: dict[str, dict] = {}
+
+
+# ---------------------------------------------------------------------------
+# Request models
+# ---------------------------------------------------------------------------
+
+
+class InspectRequest(BaseModel):
+    """Request body for POST /datasets/inspect."""
+
+    root_path: str
+
+
+# ---------------------------------------------------------------------------
+# Endpoints
+# ---------------------------------------------------------------------------
+
+
+@router.post("/inspect")
+async def inspect_dataset_endpoint(request: InspectRequest):
+    """Inspect a local dataset directory and return its metadata.
+
+    Accepts a JSON body with ``root_path`` pointing to a local directory.
+    Detects format (COCO / VOC / ImageNet), parses annotations, and returns
+    unified metadata including sample_count, class_names, class_counts,
+    and a dataset_id for subsequent samples/thumbnail requests.
+
+    Returns HTTP 422 with ``{"error": ...}`` on any failure.
+    """
+    root_path = request.root_path
+
+    try:
+        meta = inspect_dataset(root_path)
+    except ValueError as exc:
+        return JSONResponse(status_code=422, content={"error": str(exc)})
+    except Exception as exc:
+        return JSONResponse(
+            status_code=422,
+            content={"error": f"Unexpected inspection error: {exc}"},
+        )
+
+    # Generate a dataset_id and cache the metadata
+    dataset_id = str(uuid.uuid4())
+    _datasets_cache[dataset_id] = meta
+
+    # Build response — exclude internal index fields (prefixed with _)
+    public_meta = {k: v for k, v in meta.items() if not k.startswith("_")}
+    return {"dataset_id": dataset_id, **public_meta}
+
+
+@router.get("/{dataset_id}/samples")
+async def list_samples(
+    dataset_id: str,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=100, ge=1, le=1000),
+    class_filter: str | None = Query(default=None),
+):
+    """Return a paginated list of dataset samples with annotations.
+
+    Query parameters:
+        offset       — starting index (default 0)
+        limit        — max samples to return (default 100, max 1000)
+        class_filter — optional class name to filter samples by
+
+    Returns HTTP 422 if dataset_id is not in cache (call /inspect first).
+    """
+    meta = _datasets_cache.get(dataset_id)
+    if meta is None:
+        return JSONResponse(
+            status_code=422,
+            content={
+                "error": (
+                    f"Dataset '{dataset_id}' not found in cache. "
+                    "Call POST /datasets/inspect first."
+                )
+            },
+        )
+
+    samples = meta.get("samples", [])
+    fmt = meta.get("format", "unknown")
+
+    # Apply class filter for ImageNet (class is stored per sample)
+    if class_filter and fmt == "imagenet":
+        samples = [s for s in samples if s.get("class_name") == class_filter]
+
+    # Apply class filter for VOC (look at objects within each sample)
+    elif class_filter and fmt == "voc":
+        filtered = []
+        for s in samples:
+            if any(
+                obj.get("class_name") == class_filter
+                for obj in s.get("objects", [])
+            ):
+                filtered.append(s)
+        samples = filtered
+
+    # Apply class filter for COCO (look up annotations by category name)
+    elif class_filter and fmt == "coco":
+        categories_map = meta.get("_categories_map", {})
+        # Build reverse: class_name → category_id
+        name_to_cat_id: dict[str, set] = {}
+        for cat_id, cat_name in categories_map.items():
+            name_to_cat_id.setdefault(cat_name, set()).add(cat_id)
+        target_ids = name_to_cat_id.get(class_filter, set())
+        ann_by_image = meta.get("_ann_by_image", {})
+        filtered = []
+        for s in samples:
+            image_id = str(s.get("image_id"))
+            anns = ann_by_image.get(image_id, [])
+            if any(ann.get("category_id") in target_ids for ann in anns):
+                filtered.append(s)
+        samples = filtered
+
+    total = len(samples)
+    page = samples[offset : offset + limit]
+
+    # Attach annotations for each sample in the page
+    result_samples = []
+    all_samples = meta.get("samples", [])  # original index for annotation lookup
+    for sample in page:
+        # Find actual index in original samples list for annotation lookup
+        try:
+            if fmt == "imagenet":
+                idx = all_samples.index(sample)
+            elif fmt == "voc":
+                idx = all_samples.index(sample)
+            elif fmt == "coco":
+                # Match by image_id
+                image_id = sample.get("image_id")
+                idx = next(
+                    (i for i, s in enumerate(all_samples) if s.get("image_id") == image_id),
+                    -1,
+                )
+            else:
+                idx = -1
+
+            if idx >= 0:
+                ann_info = get_sample_annotations(meta, idx)
+            else:
+                ann_info = {"annotations": []}
+        except Exception:
+            ann_info = {"annotations": []}
+
+        # Build public sample dict (exclude internal fields)
+        public_sample = {k: v for k, v in sample.items() if k != "objects"}
+        public_sample["annotations"] = ann_info.get("annotations", [])
+        result_samples.append(public_sample)
+
+    return {
+        "dataset_id": dataset_id,
+        "format": fmt,
+        "total": total,
+        "offset": offset,
+        "limit": limit,
+        "samples": result_samples,
+    }
+
+
+@router.get("/{dataset_id}/samples/{sample_idx}/thumbnail")
+async def get_thumbnail(
+    dataset_id: str,
+    sample_idx: int,
+    size: int = Query(default=224, ge=16, le=1024),
+):
+    """Return a JPEG thumbnail for the dataset sample at index sample_idx.
+
+    Opens the image with Pillow, resizes with Image.thumbnail((size, size),
+    LANCZOS) to preserve aspect ratio, and returns JPEG bytes at quality=85.
+
+    Returns HTTP 422 if dataset_id or sample_idx is invalid.
+    """
+    meta = _datasets_cache.get(dataset_id)
+    if meta is None:
+        return JSONResponse(
+            status_code=422,
+            content={
+                "error": (
+                    f"Dataset '{dataset_id}' not found in cache. "
+                    "Call POST /datasets/inspect first."
+                )
+            },
+        )
+
+    samples = meta.get("samples", [])
+    if sample_idx < 0 or sample_idx >= len(samples):
+        return JSONResponse(
+            status_code=422,
+            content={
+                "error": (
+                    f"sample_idx {sample_idx} out of range "
+                    f"(dataset has {len(samples)} samples)"
+                )
+            },
+        )
+
+    sample = samples[sample_idx]
+    image_path = sample.get("image_path", "")
+
+    if not image_path:
+        return JSONResponse(
+            status_code=422,
+            content={"error": f"No image path for sample {sample_idx}"},
+        )
+
+    try:
+        from PIL import Image
+
+        img = Image.open(image_path).convert("RGB")
+        img.thumbnail((size, size), Image.LANCZOS)
+
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=85)
+        buf.seek(0)
+
+        return Response(content=buf.read(), media_type="image/jpeg")
+
+    except FileNotFoundError:
+        return JSONResponse(
+            status_code=422,
+            content={"error": f"Image file not found: {image_path}"},
+        )
+    except Exception as exc:
+        return JSONResponse(
+            status_code=422,
+            content={"error": f"Failed to generate thumbnail: {exc}"},
+        )
