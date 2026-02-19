@@ -43,13 +43,14 @@ end-to-end with streaming support.
   3. A ping command flows from the React UI through Tauri IPC to the Python sidecar and returns a streamed response visible in the UI
   4. SQLite database initializes on first launch with schema migration versioning in place
   5. GPU is detected and reported in the UI; app falls back gracefully to CPU when no GPU is present
-**Plans:** 3/4 plans executed
+**Plans:** 5 plans
 
 Plans:
 - [x] 01-01-PLAN.md -- Tauri 2.x scaffold with React/TypeScript/Vite, Tailwind dark theme, SQLite database with WAL mode and migrations
 - [x] 01-02-PLAN.md -- Python sidecar with FastAPI server, health/SSE endpoints, bootstrap script, GPU/hardware detection
 - [x] 01-03-PLAN.md -- Rust sidecar lifecycle management, health polling, branded splashscreen, window transition
 - [ ] 01-04-PLAN.md -- Status dashboard UI, developer console, status bar, end-to-end verification checkpoint
+- [ ] 01-05-PLAN.md -- Gap closure: generate Tauri icon files to unblock Rust build
 
 ### Phase 2: Model Registry
 **Goal**: Users can load any supported model format — local files or pulled from
@@ -176,7 +177,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 3/4 | In Progress|  |
+| 1. Foundation | 3/5 | In Progress|  |
 | 2. Model Registry | 0/TBD | Not started | - |
 | 3. Dataset Registry | 0/TBD | Not started | - |
 | 4. Benchmark Execution | 0/TBD | Not started | - |
