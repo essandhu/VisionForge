@@ -201,14 +201,21 @@ pub async fn update_model(
 ) -> Result<Value, String> {
     let pool = &state.0;
 
-    // Build SET clause dynamically
-    let mut set_parts: Vec<&str> = vec!["updated_at = datetime('now')"];
+    // Build SET clause with dynamic bind positions.
+    // ?1 is reserved for the id in the WHERE clause; each optional field
+    // gets the next sequential bind index so the .bind() calls below match.
+    let mut set_parts: Vec<String> = vec!["updated_at = datetime('now')".to_string()];
+    let mut bind_idx = 2u32; // ?1 is already used for id in WHERE clause
+
     if display_name.is_some() {
-        set_parts.push("display_name = ?2");
+        set_parts.push(format!("display_name = ?{bind_idx}"));
+        bind_idx += 1;
     }
     if tags.is_some() {
-        set_parts.push("tags = ?3");
+        set_parts.push(format!("tags = ?{bind_idx}"));
+        bind_idx += 1;
     }
+    let _ = bind_idx; // suppress unused-variable warning after last increment
 
     let set_clause = set_parts.join(", ");
     let query_str = format!("UPDATE models SET {set_clause} WHERE id = ?1");

@@ -64,12 +64,20 @@ export function useModelRegistry(): UseModelRegistryReturn {
 
   const updateModelEntry = useCallback(
     async (id: string, displayName?: string, tags?: string[]) => {
-      const updated = await updateModel(id, displayName, tags);
-      setModels((prev) =>
-        sortModels(prev.map((m) => (m.id === id ? updated : m))),
-      );
+      // Capture current state for rollback on failure
+      const previous = models;
+      try {
+        const updated = await updateModel(id, displayName, tags);
+        setModels((prev) =>
+          sortModels(prev.map((m) => (m.id === id ? updated : m))),
+        );
+      } catch (err) {
+        // Rollback to previous state on backend failure
+        setModels(previous);
+        throw err; // Re-throw so callers can handle (e.g. revert local UI state)
+      }
     },
-    [],
+    [models],
   );
 
   return {

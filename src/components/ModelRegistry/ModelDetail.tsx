@@ -266,10 +266,16 @@ export function ModelDetail({ model, onUpdate, onRemove }: ModelDetailProps) {
       return;
     }
     const newTags = [...tags, trimmed];
+    const previousTags = tags;
     setTags(newTags);
     setTagInput('');
     setAddingTag(false);
-    await onUpdate(model.id, undefined, newTags);
+    try {
+      await onUpdate(model.id, undefined, newTags);
+    } catch {
+      // Revert optimistic update on backend failure
+      setTags(previousTags);
+    }
   }
 
   function handleTagKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
@@ -282,8 +288,14 @@ export function ModelDetail({ model, onUpdate, onRemove }: ModelDetailProps) {
 
   async function removeTag(tag: string) {
     const newTags = tags.filter((t) => t !== tag);
+    const previousTags = tags;
     setTags(newTags);
-    await onUpdate(model.id, undefined, newTags);
+    try {
+      await onUpdate(model.id, undefined, newTags);
+    } catch {
+      // Revert optimistic update on backend failure
+      setTags(previousTags);
+    }
   }
 
   // ── Remove handler ────────────────────────────────────────────────────────
