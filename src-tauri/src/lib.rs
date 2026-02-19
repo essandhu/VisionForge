@@ -17,8 +17,8 @@ pub fn run() {
         .manage(sidecar_state)
         .setup(|app| {
             // ── Database ─────────────────────────────────────────────────────
-            let pool = tauri::async_runtime::block_on(db::setup_db(app))?;
-            app.manage(db::DbPool(pool));
+            let (pool, db_path_str) = tauri::async_runtime::block_on(db::setup_db(app))?;
+            app.manage(db::DbPool(pool, db_path_str));
 
             // ── Sidecar spawn ─────────────────────────────────────────────────
             sidecar::spawn_sidecar(app.handle())
@@ -74,13 +74,27 @@ async fn get_db_status(
     state: tauri::State<'_, db::DbPool>,
 ) -> Result<serde_json::Value, String> {
     let pool = &state.0;
-    sqlx::query("SELECT 1")
+    let db_path = &state.1;
+
+    // Check connectivity
+    let connected = sqlx::query("SELECT 1")
         .execute(pool)
         .await
-        .map_err(|e| e.to_string())?;
+        .is_ok();
+
+    // Get latest migration version
+    let migration_version = sqlx::query_scalar::<_, String>(
+        "SELECT CAST(version AS TEXT) FROM _sqlx_migrations ORDER BY version DESC LIMIT 1",
+    )
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
+    .unwrap_or_else(|| "unknown".to_string());
 
     Ok(serde_json::json!({
-        "ok": true,
-        "message": "Database is accessible"
+        "connected": connected,
+        "path": db_path,
+        "migration_version": migration_version
     }))
 }

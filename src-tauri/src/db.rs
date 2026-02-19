@@ -1,9 +1,9 @@
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePool, SqlitePoolOptions};
 use tauri::Manager;
 
-pub struct DbPool(pub SqlitePool);
+pub struct DbPool(pub SqlitePool, pub String);
 
-pub async fn setup_db(app: &tauri::App) -> Result<SqlitePool, Box<dyn std::error::Error>> {
+pub async fn setup_db(app: &tauri::App) -> Result<(SqlitePool, String), Box<dyn std::error::Error>> {
     // Resolve the app data directory
     let app_data_dir = app
         .path()
@@ -30,5 +30,6 @@ pub async fn setup_db(app: &tauri::App) -> Result<SqlitePool, Box<dyn std::error
     // Run migrations
     sqlx::migrate!("./migrations").run(&pool).await?;
 
-    Ok(pool)
+    let db_path_str = db_path.to_string_lossy().to_string();
+    Ok((pool, db_path_str))
 }
