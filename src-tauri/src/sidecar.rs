@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_shell::ShellExt;
@@ -10,8 +11,9 @@ pub struct SidecarState(pub Arc<Mutex<Option<CommandChild>>>);
 
 /// Spawn the Python sidecar process.
 ///
-/// In dev mode the working directory is the project root, so
-/// `sidecar/bootstrap.py` resolves correctly relative to it.
+/// Uses an absolute path to `sidecar/bootstrap.py` resolved at compile
+/// time from `CARGO_MANIFEST_DIR`, so the script is found regardless of
+/// the process's working directory.
 /// We try `python` first; if that fails we retry with `python3`.
 ///
 /// The spawned stdout/stderr streams are forwarded as Tauri events:
@@ -58,6 +60,19 @@ pub fn spawn_sidecar(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Resolve the absolute path to `sidecar/bootstrap.py`.
+///
+/// CARGO_MANIFEST_DIR is set at compile time to `src-tauri/`.
+/// The sidecar lives at `../sidecar/bootstrap.py` relative to it.
+fn sidecar_script_path() -> PathBuf {
+    let manifest_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    manifest_dir
+        .parent()
+        .expect("CARGO_MANIFEST_DIR has no parent")
+        .join("sidecar")
+        .join("bootstrap.py")
+}
+
 /// Attempt to spawn the sidecar with `python`, falling back to `python3`.
 fn try_spawn_python(
     app: &AppHandle,
@@ -69,11 +84,14 @@ fn try_spawn_python(
     ),
     String,
 > {
+    let script = sidecar_script_path();
+    let script_str = script.to_string_lossy().to_string();
+
     // Try `python` first
     let result = app
         .shell()
         .command("python")
-        .args(["sidecar/bootstrap.py", "--port", port_str])
+        .args([script_str.as_str(), "--port", port_str])
         .spawn();
 
     match result {
@@ -82,12 +100,13 @@ fn try_spawn_python(
             // Fallback: `python3`
             app.shell()
                 .command("python3")
-                .args(["sidecar/bootstrap.py", "--port", port_str])
+                .args([script_str.as_str(), "--port", port_str])
                 .spawn()
                 .map_err(|e| {
                     format!(
                         "Failed to spawn Python sidecar. \
                          Tried `python` and `python3`. Error: {e}. \
+                         Script path: {script_str}. \
                          Ensure Python 3.10+ is installed and on your PATH."
                     )
                 })
