@@ -20,6 +20,13 @@
       ]
     },
     "shell:allow-open",
-    "process:default"
+    "process:default",
+    "http:default",
+    {
+      "identifier": "http:allow-fetch",
+      "allow": [
+        { "url": "http://127.0.0.1:8765/**" }
+      ]
+    }
   ]
 }
