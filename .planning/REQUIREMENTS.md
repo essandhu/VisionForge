@@ -16,11 +16,11 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Model Management
 
-- [ ] **MODL-01**: User can load PyTorch model files (.pt, .pth, scripted and eager)
-- [ ] **MODL-02**: User can load ONNX model files (.onnx)
-- [ ] **MODL-03**: User can load SafeTensors model files (.safetensors)
+- [x] **MODL-01**: User can load PyTorch model files (.pt, .pth, scripted and eager)
+- [x] **MODL-02**: User can load ONNX model files (.onnx)
+- [x] **MODL-03**: User can load SafeTensors model files (.safetensors)
 - [ ] **MODL-04**: User can search and pull models from HuggingFace Hub (downloaded and run locally)
-- [ ] **MODL-05**: User can see model metadata (architecture, parameter count, input/output shapes)
+- [x] **MODL-05**: User can see model metadata (architecture, parameter count, input/output shapes)
 
 ### Dataset Management
 
@@ -114,11 +114,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | FOUND-02 | Phase 1 | Complete |
 | FOUND-03 | Phase 1 | Complete |
 | FOUND-04 | Phase 1 | Complete |
-| MODL-01 | Phase 2 | Pending |
-| MODL-02 | Phase 2 | Pending |
-| MODL-03 | Phase 2 | Pending |
+| MODL-01 | Phase 2 | Complete |
+| MODL-02 | Phase 2 | Complete |
+| MODL-03 | Phase 2 | Complete |
 | MODL-04 | Phase 2 | Pending |
-| MODL-05 | Phase 2 | Pending |
+| MODL-05 | Phase 2 | Complete |
 | DATA-01 | Phase 3 | Pending |
 | DATA-02 | Phase 3 | Pending |
 | DATA-03 | Phase 3 | Pending |

@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-18)
 
 **Core value:** Engineers can load any vision model, run it against any dataset, and immediately see where it succeeds, where it fails, why it fails, and how it performs operationally — all in one beautiful, local tool.
-**Current focus:** Phase 1 — Foundation
+**Current focus:** Phase 2 — Model Registry
 
 ## Current Position
 
-Phase: 1 of 9 (Foundation)
-Plan: 7 of 7 in current phase (complete)
-Status: Complete — all 7 plans in Phase 1 executed (including gap closure plans 01-06 and 01-07)
-Last activity: 2026-02-19 — Plan 07 complete: DB status shape fixed ({connected, path, migration_version}); tauri-plugin-http installed for fetch() unblocking
+Phase: 2 of 9 (Model Registry)
+Plan: 1 of 5 in current phase (complete)
+Status: In progress — Plan 01 complete: model inspector service, /models/inspect endpoint, SQLite models table, and Rust CRUD commands
+Last activity: 2026-02-19 — Plan 02-01 complete: PyTorch/ONNX/SafeTensors inspector, FastAPI models router, migrations, Tauri commands
 
-Progress: [████░░░░░░] 20%
+Progress: [████░░░░░░] 22%
 
 ## Performance Metrics
 
@@ -68,6 +68,11 @@ Recent decisions affecting current work:
 - [01-07]: DbPool extended to two-field newtype (SqlitePool, String) — path needed by get_db_status without adding a separate managed state type
 - [01-07]: query_scalar with CAST(version AS TEXT) for _sqlx_migrations — version column is INTEGER; cast ensures String decode; avoids row struct definition
 - [01-07]: tauri-plugin-http required for any fetch() from Tauri 2.x WebView; HTTP permissions scoped to 127.0.0.1:8765/** only (least-privilege)
+- [02-01]: weights_only=True enforced in PyTorch loader — weights_only=False rejected (arbitrary pickle execution is a security risk)
+- [02-01]: Binary header parsing for SafeTensors via struct.unpack + json.loads avoids loading tensor data during inspection — critical for large models
+- [02-01]: ONNX initializer name set used to filter graph.input — required for opset<9 models that embed weights as inputs
+- [02-01]: ID generation via SystemTime + DefaultHasher avoids adding uuid crate while producing unique model IDs
+- [02-01]: layer_summary capped at 200 entries for all formats — prevents JSON payload bloat for very large models
 
 ### Pending Todos
 
@@ -83,6 +88,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-02-18
-Stopped at: Phase 2 context gathered
-Resume file: .planning/phases/02-model-registry/02-CONTEXT.md
+Last session: 2026-02-19
+Stopped at: Completed 02-01-PLAN.md — model inspector, /models/inspect endpoint, SQLite models table, Rust CRUD commands
+Resume file: .planning/phases/02-model-registry/02-01-SUMMARY.md
