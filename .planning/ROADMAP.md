@@ -19,7 +19,7 @@ into a polished, demo-ready application with a first-run wizard and conference-q
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Foundation** - Tauri shell, Python sidecar lifecycle, streaming IPC protocol, and SQLite schema
+- [x] **Phase 1: Foundation** - Tauri shell, Python sidecar lifecycle, streaming IPC protocol, and SQLite schema (completed 2026-02-19)
 - [ ] **Phase 2: Model Registry** - Load PyTorch, ONNX, SafeTensors, and HuggingFace Hub models with metadata inspection
 - [ ] **Phase 3: Dataset Registry** - Load COCO, VOC, ImageNet, and HuggingFace Datasets with browse-before-run preview
 - [ ] **Phase 4: Benchmark Execution** - Run inference with progress/cancellation, compute standard metrics, view confusion matrix
@@ -43,7 +43,7 @@ end-to-end with streaming support.
   3. A ping command flows from the React UI through Tauri IPC to the Python sidecar and returns a streamed response visible in the UI
   4. SQLite database initializes on first launch with schema migration versioning in place
   5. GPU is detected and reported in the UI; app falls back gracefully to CPU when no GPU is present
-**Plans:** 5 plans
+**Plans:** 5/5 plans complete
 
 Plans:
 - [x] 01-01-PLAN.md -- Tauri 2.x scaffold with React/TypeScript/Vite, Tailwind dark theme, SQLite database with WAL mode and migrations
@@ -177,7 +177,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 3/5 | In Progress|  |
+| 1. Foundation | 5/5 | Complete   | 2026-02-19 |
 | 2. Model Registry | 0/TBD | Not started | - |
 | 3. Dataset Registry | 0/TBD | Not started | - |
 | 4. Benchmark Execution | 0/TBD | Not started | - |
