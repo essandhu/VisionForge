@@ -91,7 +91,7 @@ Each task was committed atomically:
 1. **Task 1: FastAPI server, health endpoints, bootstrap** - `9535c0b` (feat)
 2. **Task 2: GPU/hardware detection service and system info endpoint** - `0563eeb` (feat)
 
-**Plan metadata:** (to be filled after final commit)
+**Plan metadata:** `3f29a85` (docs: complete plan)
 
 ## Files Created/Modified
 - `sidecar/__init__.py` - Makes sidecar a Python package
