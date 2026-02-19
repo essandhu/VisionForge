@@ -10,28 +10,28 @@ See: .planning/PROJECT.md (updated 2026-02-18)
 ## Current Position
 
 Phase: 1 of 9 (Foundation)
-Plan: 2 of 4 in current phase
+Plan: 3 of 4 in current phase
 Status: In progress
-Last activity: 2026-02-19 — Plan 01 complete: Tauri 2.x scaffold with React/Vite/Tailwind and SQLite WAL database (executed retroactively — Plan 02 was completed first)
+Last activity: 2026-02-19 — Plan 03 complete: Rust sidecar lifecycle integration with health polling, splashscreen, and dual-window configuration
 
-Progress: [██░░░░░░░░] 10%
+Progress: [███░░░░░░░] 15%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 2
-- Average duration: 3.5 min
-- Total execution time: 0.12 hours
+- Total plans completed: 3
+- Average duration: 4.3 min
+- Total execution time: 0.22 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01-foundation | 2/4 | 7 min | 3.5 min |
+| 01-foundation | 3/4 | 13 min | 4.3 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-02 (3 min), 01-01 (4 min)
-- Trend: —
+- Last 5 plans: 01-03 (6 min), 01-02 (3 min), 01-01 (4 min)
+- Trend: Stable
 
 *Updated after each plan completion*
 
@@ -53,6 +53,10 @@ Recent decisions affecting current work:
 - [01-02]: subprocess.run() used instead of os.execv() for uvicorn launch — on Windows os.execv orphans the uvicorn child when Tauri kills the bootstrap PID; subprocess.run() keeps the parent alive and OS terminates child with parent
 - [01-02]: GPU detection cached at module level — CUDA init is expensive; cache invalidated via ?refresh=true on /system/info
 - [01-02]: detect_compute_device() never raises — all detection paths independently wrapped so partial installs degrade gracefully
+- [01-03]: SidecarState Arc cloned before .manage() so RunEvent::Exit closure can capture it — Tauri takes ownership via .manage(), cloning the inner Arc<Mutex<>> is the idiomatic workaround
+- [01-03]: python/python3 fallback in spawn_sidecar — Windows uses `python`, macOS Ventura+ only has `python3`; covering both ensures cross-platform correctness
+- [01-03]: Static splashscreen (no Tauri API JS imports) — Rust drives the window transition, avoiding bundler complexity for a separate HTML file
+- [01-03]: Health check timeout 120s — generous first-launch budget for pip install; subsequent launches take ~2-3s as venv already exists
 
 ### Pending Todos
 
@@ -69,5 +73,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Completed 01-01-PLAN.md — Tauri scaffold + SQLite foundation complete (retroactive execution)
-Resume file: .planning/phases/01-foundation/01-03-PLAN.md
+Stopped at: Completed 01-03-PLAN.md — Rust sidecar lifecycle + splashscreen integration complete
+Resume file: .planning/phases/01-foundation/01-04-PLAN.md
