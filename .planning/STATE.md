@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-02-18)
 ## Current Position
 
 Phase: 2 of 9 (Model Registry)
-Plan: 2 of 5 in current phase (complete)
-Status: In progress — Plan 02 complete: model registry sidebar UI, native file dialog loading, drag-drop, resizable panel layout
-Last activity: 2026-02-19 — Plan 02-02 complete: ModelRegistryPanel, ModelCard, useModelRegistry, useModelDrop, react-resizable-panels layout
+Plan: 3 of 5 in current phase (complete)
+Status: In progress — Plan 03 complete: ModelDetail with format-aware sections and LayerTree, wired into App.tsx main panel
+Last activity: 2026-02-19 — Plan 02-03 complete: ModelDetail, LayerTree, updateModelEntry hook, conditional App.tsx rendering
 
-Progress: [████░░░░░░] 24%
+Progress: [████░░░░░░] 27%
 
 ## Performance Metrics
 
@@ -28,10 +28,10 @@ Progress: [████░░░░░░] 24%
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-foundation | 7/7 | 18 min | 2.6 min |
-| 02-model-registry | 2/5 | 8 min | 4.0 min |
+| 02-model-registry | 3/5 | 11 min | 3.7 min |
 
 **Recent Trend:**
-- Last 5 plans: 02-02 (4 min), 02-01 (4 min), 01-07 (2 min), 01-06 (1 min), 01-05 (2 min)
+- Last 5 plans: 02-03 (3 min), 02-02 (4 min), 02-01 (4 min), 01-07 (2 min), 01-06 (1 min)
 - Trend: Stable
 
 *Updated after each plan completion*
@@ -77,6 +77,10 @@ Recent decisions affecting current work:
 - [Phase 02-02]: react-resizable-panels v4 uses Group/Panel/Separator and orientation= (not PanelGroup/PanelResizeHandle/direction=)
 - [Phase 02-02]: useModelRegistry hoisted to App.tsx root (props-down pattern) — avoids duplicate Tauri IPC state shared between sidebar and future detail panel
 - [Phase 02-02]: Tauri onDragDropEvent used for drag-drop (not HTML5 drag events) — required to get real filesystem paths for load_model invoke
+- [02-03]: ModelDetail syncs all local UI state via useEffect keyed on model.id — prevents stale state when switching between models
+- [02-03]: LayerTree shows first 50 entries with show-all pagination — sidecar caps at 200 but 200 flat rows with filter is manageable
+- [02-03]: updateModelEntry co-located in useModelRegistry hook alongside loadModelFile/removeModel — keeps IPC + state sync centralized
+- [02-03]: Tag operations are optimistic — local state updated immediately, IPC fires async; consistent with low-latency UX expectations
 
 ### Pending Todos
 
@@ -93,5 +97,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Completed 02-02-PLAN.md — model registry sidebar UI, dialog plugin, drag-drop, resizable panel layout
-Resume file: .planning/phases/02-model-registry/02-02-SUMMARY.md
+Stopped at: Completed 02-03-PLAN.md — ModelDetail with format-aware sections, LayerTree, wired into App.tsx
+Resume file: .planning/phases/02-model-registry/02-03-SUMMARY.md
