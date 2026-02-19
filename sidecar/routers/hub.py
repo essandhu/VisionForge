@@ -48,6 +48,7 @@ def _make_progress_reporter(job_id: str, loop: asyncio.AbstractEventLoop, queue:
     class _ProgressReporter(hf_tqdm):
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
+            self.disable = False  # Force enable — tqdm disables in non-TTY (sidecar has no TTY)
             self._job_id = job_id
             self._loop = loop
             self._queue = queue
@@ -198,6 +199,47 @@ async def search_hub(query: str, library: str | None = None, limit: int = 20):
         raise HTTPException(
             status_code=502,
             detail=f"HuggingFace Hub request failed: {exc}",
+        )
+
+
+@router.get("/models/{repo_id:path}/files")
+async def get_model_files(repo_id: str):
+    """Fetch file list with sizes for a specific model using model_info().
+
+    list_models() never populates sibling.size. model_info() with
+    files_metadata=True is the only way to get actual file sizes from HF Hub.
+    """
+    try:
+        from huggingface_hub import HfApi
+        from huggingface_hub.utils import HfHubHTTPError
+    except ImportError as exc:
+        return {"error": f"huggingface_hub not available: {exc}"}
+
+    try:
+        api = HfApi()
+        info = api.model_info(repo_id, files_metadata=True)
+
+        files = []
+        if info.siblings:
+            for sibling in info.siblings:
+                files.append({
+                    "name": sibling.rfilename,
+                    "size": sibling.size,  # Now populated thanks to files_metadata=True
+                })
+
+        return files
+
+    except HfHubHTTPError as exc:
+        from fastapi import HTTPException
+        raise HTTPException(
+            status_code=502,
+            detail=f"HuggingFace Hub request failed: {exc}",
+        )
+    except Exception as exc:
+        from fastapi import HTTPException
+        raise HTTPException(
+            status_code=404,
+            detail=f"Model not found: {repo_id} — {exc}",
         )
 
 
