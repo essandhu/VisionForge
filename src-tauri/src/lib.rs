@@ -1,3 +1,4 @@
+mod datasets;
 mod db;
 mod models;
 mod sidecar;
@@ -65,6 +66,9 @@ pub fn run() {
             models::list_models,
             models::delete_model,
             models::update_model,
+            datasets::load_dataset,
+            datasets::list_datasets,
+            datasets::delete_dataset,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
