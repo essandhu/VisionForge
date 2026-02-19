@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-02-18)
 ## Current Position
 
 Phase: 2 of 9 (Model Registry)
-Plan: 3 of 5 in current phase (complete)
-Status: In progress — Plan 03 complete: ModelDetail with format-aware sections and LayerTree, wired into App.tsx main panel
-Last activity: 2026-02-19 — Plan 02-03 complete: ModelDetail, LayerTree, updateModelEntry hook, conditional App.tsx rendering
+Plan: 4 of 5 in current phase (complete)
+Status: In progress — Plan 04 complete: HuggingFace Hub integration with search modal, SSE download progress, auto-registration
+Last activity: 2026-02-19 — Plan 02-04 complete: HF Hub search + download sidecar endpoints, HubSearchModal, DownloadProgress, hub_repo_id in DB
 
-Progress: [████░░░░░░] 27%
+Progress: [█████░░░░░] 31%
 
 ## Performance Metrics
 
@@ -28,10 +28,10 @@ Progress: [████░░░░░░] 27%
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-foundation | 7/7 | 18 min | 2.6 min |
-| 02-model-registry | 3/5 | 11 min | 3.7 min |
+| 02-model-registry | 4/5 | 17 min | 4.3 min |
 
 **Recent Trend:**
-- Last 5 plans: 02-03 (3 min), 02-02 (4 min), 02-01 (4 min), 01-07 (2 min), 01-06 (1 min)
+- Last 5 plans: 02-04 (6 min), 02-03 (3 min), 02-02 (4 min), 02-01 (4 min), 01-07 (2 min)
 - Trend: Stable
 
 *Updated after each plan completion*
@@ -81,6 +81,11 @@ Recent decisions affecting current work:
 - [02-03]: LayerTree shows first 50 entries with show-all pagination — sidecar caps at 200 but 200 flat rows with filter is manageable
 - [02-03]: updateModelEntry co-located in useModelRegistry hook alongside loadModelFile/removeModel — keeps IPC + state sync centralized
 - [02-03]: Tag operations are optimistic — local state updated immediately, IPC fires async; consistent with low-latency UX expectations
+- [02-04]: hf_hub_download() runs in daemon threading.Thread — synchronous requests under the hood would block event loop if called in async context
+- [02-04]: tqdm_class lambda pattern wraps _ProgressReporter per-call to capture job_id/loop/queue closure (Research Pitfall 5)
+- [02-04]: HfApi.list_models() uses keyword args (filter=, sort=, direction=) not deprecated ModelFilter class
+- [02-04]: ResultsPanel extracted as separate component to avoid TypeScript narrowing selectedModel to never in JSX ternary else branch
+- [02-04]: load_model Rust command accepts Option<String> hub_repo_id — inserts source="huggingface" when provided, "local" otherwise
 
 ### Pending Todos
 
@@ -97,5 +102,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Completed 02-03-PLAN.md — ModelDetail with format-aware sections, LayerTree, wired into App.tsx
-Resume file: .planning/phases/02-model-registry/02-03-SUMMARY.md
+Stopped at: Completed 02-04-PLAN.md — HF Hub integration: search endpoints, download SSE, HubSearchModal, DownloadProgress, hub_repo_id in DB
+Resume file: .planning/phases/02-model-registry/02-04-SUMMARY.md
