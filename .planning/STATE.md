@@ -19,23 +19,22 @@ Progress: [██████░░░░] 34%
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 10
+- Total plans completed: 11
 - Average duration: 2.6 min
-- Total execution time: 0.39 hours
+- Total execution time: 0.44 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-foundation | 7/7 | 18 min | 2.6 min |
-| 02-model-registry | 5/5 | 18 min | 3.6 min |
+| 02-model-registry | 6/6 | 21 min | 3.5 min |
 
 **Recent Trend:**
-- Last 5 plans: 02-05 (1 min), 02-04 (6 min), 02-03 (3 min), 02-02 (4 min), 02-01 (4 min)
+- Last 5 plans: 02-06 (3 min), 02-05 (1 min), 02-04 (6 min), 02-03 (3 min), 02-02 (4 min)
 - Trend: Stable
 
 *Updated after each plan completion*
-| Phase 02-model-registry P07 | 4 | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -92,6 +91,9 @@ Recent decisions affecting current work:
 - [02-05]: h-screen instead of min-h-screen on outer container — min-h-screen allows page to grow taller than viewport, breaking IDE-style fixed layout
 - [Phase 02-model-registry]: HfApi.model_info(files_metadata=True) is the only HF Hub API that populates file sizes — list_models(full=True) does not populate sibling.size
 - [Phase 02-model-registry]: tqdm non-TTY fix: self.disable = False after super().__init__() overrides auto-detection that disables progress in subprocess contexts
+- [02-06]: Dynamic bind_idx counter over hardcoded ?2/?3 in update_model: SQL positional parameters must match sequential .bind() order; when display_name is None tags was binding to position 2 but SQL expected ?3
+- [02-06]: Cancelled flag over unlisten?.() optional chaining in useModelDrop: cleanup may run before await resolves in StrictMode; optional chaining on undefined is a no-op so first listener leaks
+- [02-06]: Re-throw after rollback in updateModelEntry: caller (ModelDetail.tsx) needs to know backend failed to revert own local tag state
 
 ### Pending Todos
 
@@ -108,6 +110,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Completed 02-07-PLAN.md — HF file sizes via model_info(files_metadata=True) and tqdm non-TTY progress fix
-Resume file: .planning/phases/02-model-registry/02-07-SUMMARY.md
-Resume file: .planning/phases/02-model-registry/02-05-SUMMARY.md
+Stopped at: Completed 02-06-PLAN.md — tag persistence SQL bind fix + drag-drop StrictMode cancelled flag deduplication
+Resume file: .planning/phases/02-model-registry/02-06-SUMMARY.md
