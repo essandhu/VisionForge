@@ -277,8 +277,12 @@ export function StatusDashboard({ health }: StatusDashboardProps) {
   const handleRestart = async () => {
     try {
       await invoke("restart_sidecar");
+      // Force the SSE health stream to reconnect to the new sidecar process
+      health.reconnect();
     } catch (err) {
       console.error("restart_sidecar failed:", err);
+      // Still try to reconnect — the old sidecar may have died
+      health.reconnect();
     }
   };
 

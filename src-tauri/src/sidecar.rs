@@ -181,12 +181,27 @@ pub async fn get_sidecar_status(
 
 /// Kill the existing sidecar (if any), spawn a fresh one, and wait
 /// for it to become healthy.
+///
+/// Uses a graceful shutdown endpoint first (POST /shutdown) so that
+/// uvicorn exits cleanly on Windows — TerminateProcess on the bootstrap
+/// PID does not propagate to the uvicorn child process.
 #[tauri::command]
 pub async fn restart_sidecar(
     app: tauri::AppHandle,
     state: tauri::State<'_, SidecarState>,
 ) -> Result<(), String> {
-    // Kill existing
+    let port: u16 = std::env::var("VISIONFORGE_PORT")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(8765);
+
+    // 1. Graceful shutdown — ask the sidecar to exit cleanly
+    let _ = reqwest::Client::new()
+        .post(format!("http://127.0.0.1:{port}/shutdown"))
+        .send()
+        .await;
+
+    // 2. Kill the child handle as backup (covers cases where /shutdown fails)
     {
         let mut lock = state
             .0
@@ -197,17 +212,27 @@ pub async fn restart_sidecar(
         }
     }
 
-    // Give the OS a moment to release the port
-    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    // 3. Wait for the port to be released (up to 5 seconds)
+    let port_deadline = std::time::Instant::now()
+        + std::time::Duration::from_secs(5);
+    loop {
+        match std::net::TcpStream::connect(format!("127.0.0.1:{port}")) {
+            Err(_) => break, // Port is free
+            Ok(_) => {
+                if std::time::Instant::now() >= port_deadline {
+                    return Err(format!(
+                        "Port {port} still in use after 5s — an orphaned process may be holding it. \
+                         Check Task Manager for stray Python processes."
+                    ));
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+            }
+        }
+    }
 
-    // Spawn fresh
+    // 4. Spawn fresh
     spawn_sidecar(&app)?;
 
-    // Wait for readiness
-    let port: u16 = std::env::var("VISIONFORGE_PORT")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(8765);
-
+    // 5. Wait for readiness
     wait_for_sidecar(port, 120).await
 }

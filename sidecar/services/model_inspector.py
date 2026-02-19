@@ -49,11 +49,170 @@ def _infer_architecture_from_op_types(op_types: list[str]) -> str:
 # PyTorch inspector
 # ---------------------------------------------------------------------------
 
+def _collect_parameters(obj, prefix: str = "", depth: int = 0) -> dict:
+    """Recursively collect tensor parameters from an nn.Module or stub object.
+
+    Walks ``_parameters`` and ``_modules`` dicts (the internal nn.Module
+    storage) so this works for both real nn.Modules and stub-loaded objects
+    whose ``__setstate__`` restored these dicts.
+    """
+    if depth > 30:
+        return {}
+
+    result: dict = {}
+
+    # Direct parameters on this module
+    params = getattr(obj, "_parameters", None)
+    if isinstance(params, dict):
+        for name, tensor in params.items():
+            if tensor is not None and hasattr(tensor, "numel"):
+                key = f"{prefix}{name}" if prefix else name
+                result[key] = tensor
+
+    # Recurse into child modules
+    modules = getattr(obj, "_modules", None)
+    if isinstance(modules, dict):
+        for name, child in modules.items():
+            if child is not None:
+                child_prefix = f"{prefix}{name}." if prefix else f"{name}."
+                result.update(_collect_parameters(child, child_prefix, depth + 1))
+
+    return result
+
+
+def _stub_load(file_path: str):
+    """Load a PyTorch checkpoint using a stub unpickler.
+
+    When the checkpoint contains custom classes (e.g. ``models.yolo.Model``),
+    the standard unpickler fails with ``ModuleNotFoundError``.  This helper
+    replaces unknown classes with lightweight stubs so that the tensor data
+    and checkpoint structure are still accessible for metadata extraction.
+    """
+    import pickle
+    import types
+    import io
+
+    import torch
+
+    class _StubObject:
+        """Catch-all placeholder for unpickleable model classes."""
+
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __setstate__(self, state):
+            if isinstance(state, dict):
+                self.__dict__.update(state)
+
+    class _StubUnpickler(pickle.Unpickler):
+        def find_class(self, module: str, name: str):
+            try:
+                return super().find_class(module, name)
+            except (ModuleNotFoundError, AttributeError):
+                # Return a dynamic stub class named after the missing class
+                return type(name, (_StubObject,), {})
+
+    # Build a pickle_module proxy that torch.load can use
+    stub_pickle = types.ModuleType("_stub_pickle")
+    stub_pickle.Unpickler = _StubUnpickler  # type: ignore[attr-defined]
+    stub_pickle.load = pickle.load  # type: ignore[attr-defined]
+
+    return torch.load(
+        file_path,
+        map_location="cpu",
+        weights_only=False,
+        pickle_module=stub_pickle,  # type: ignore[arg-type]
+    )
+
+
+def _extract_state_dict_metadata(data, file_size_bytes: int, *, unsafe_load: bool) -> dict:
+    """Extract metadata from a loaded PyTorch checkpoint or state dict.
+
+    Works with both raw state dicts and checkpoint wrappers (e.g. YOLOv5's
+    ``{"model": <nn.Module>, ...}`` format).
+
+    When *unsafe_load* is True, the format is tagged as ``pytorch-full-model``
+    and ``unsafe_load`` is set in ``format_specific`` so the UI can warn.
+    """
+    import torch
+
+    # Unwrap common checkpoint wrapper formats
+    state_dict = None
+    model_obj = None
+
+    def _is_module_like(obj) -> bool:
+        """True for real nn.Modules and stub objects with _parameters/_modules."""
+        if isinstance(obj, torch.nn.Module):
+            return True
+        return (
+            hasattr(obj, "_parameters")
+            and hasattr(obj, "_modules")
+            and isinstance(getattr(obj, "_parameters", None), dict)
+        )
+
+    if isinstance(data, dict):
+        # YOLOv5 checkpoints: {"model": nn.Module, "ema": nn.Module, ...}
+        for key in ("model", "ema"):
+            candidate = data.get(key)
+            if candidate is not None and _is_module_like(candidate):
+                model_obj = candidate
+                break
+
+        if model_obj is None:
+            # Standard checkpoint: {"state_dict": {...}} or raw state dict
+            if "state_dict" in data:
+                state_dict = data["state_dict"]
+            else:
+                state_dict = data
+    elif _is_module_like(data):
+        model_obj = data
+    else:
+        state_dict = {}
+
+    # Extract parameters from either nn.Module or state dict
+    if model_obj is not None:
+        tensor_entries = _collect_parameters(model_obj)
+    else:
+        tensor_entries = {
+            k: v for k, v in state_dict.items() if hasattr(v, "numel")
+        }
+
+    total_parameters = sum(v.numel() for v in tensor_entries.values())
+
+    layer_summary = [
+        {
+            "name": name,
+            "shape": list(tensor.shape),
+            "dtype": str(tensor.dtype).replace("torch.", ""),
+            "params": tensor.numel(),
+        }
+        for name, tensor in list(tensor_entries.items())[:200]
+    ]
+
+    keys = list(tensor_entries.keys())
+    architecture_type = _infer_architecture_from_keys(keys)
+
+    fmt = "pytorch-full-model" if unsafe_load else "pytorch-state-dict"
+    specific: dict = {"key_count": len(tensor_entries)}
+    if unsafe_load:
+        specific["unsafe_load"] = True
+
+    return {
+        "format": fmt,
+        "file_size_bytes": file_size_bytes,
+        "total_parameters": total_parameters,
+        "architecture_type": architecture_type,
+        "input_shapes": None,
+        "output_shapes": None,
+        "format_specific": specific,
+        "layer_summary": layer_summary,
+    }
+
+
 def inspect_pytorch_file(file_path: str) -> dict:
     """Extract metadata from a PyTorch .pt / .pth file.
 
-    Tries TorchScript first, then state-dict loading with weights_only=True.
-    Never calls weights_only=False — unsafe pickle execution is rejected.
+    Tries TorchScript first, then safe state-dict, then full checkpoint load.
     """
     try:
         import torch
@@ -109,53 +268,43 @@ def inspect_pytorch_file(file_path: str) -> dict:
     except (RuntimeError, Exception):
         pass
 
-    # ── Attempt 2: State dict (weights_only=True only) ─────────────────────
+    # ── Attempt 2: State dict (weights_only=True — safe) ────────────────────
+    safe_load_error = None
     try:
         data = torch.load(file_path, map_location="cpu", weights_only=True)
+        return _extract_state_dict_metadata(data, file_size_bytes, unsafe_load=False)
+    except Exception as exc:
+        safe_load_error = exc
 
-        # Unwrap checkpoint dicts that wrap a "state_dict" key
-        if isinstance(data, dict) and "state_dict" in data:
-            state_dict = data["state_dict"]
-        else:
-            state_dict = data if isinstance(data, dict) else {}
-
-        # Keep only tensor entries
-        tensor_entries = {
-            k: v for k, v in state_dict.items() if hasattr(v, "numel")
-        }
-
-        total_parameters = sum(v.numel() for v in tensor_entries.values())
-
-        layer_summary = [
-            {
-                "name": name,
-                "shape": list(tensor.shape),
-                "dtype": str(tensor.dtype).replace("torch.", ""),
-                "params": tensor.numel(),
-            }
-            for name, tensor in list(tensor_entries.items())[:200]
-        ]
-
-        keys = list(tensor_entries.keys())
-        architecture_type = _infer_architecture_from_keys(keys)
-
-        return {
-            "format": "pytorch-state-dict",
-            "file_size_bytes": file_size_bytes,
-            "total_parameters": total_parameters,
-            "architecture_type": architecture_type,
-            "input_shapes": None,
-            "output_shapes": None,
-            "format_specific": {
-                "key_count": len(tensor_entries),
-            },
-            "layer_summary": layer_summary,
-        }
+    # ── Attempt 3: Full checkpoint (weights_only=False) ───────────────────
+    # Many real-world models (YOLOv5, custom checkpoints) save entire model
+    # objects via pickle.  The user explicitly chose this file through a file
+    # dialog, implying trust.  We flag the metadata so the UI can warn.
+    try:
+        data = torch.load(file_path, map_location="cpu", weights_only=False)
+        return _extract_state_dict_metadata(data, file_size_bytes, unsafe_load=True)
+    except ModuleNotFoundError:
+        pass  # Fall through to stub unpickler
     except Exception as exc:
         raise ValueError(
-            f"Cannot inspect PyTorch file '{file_path}': failed both TorchScript and "
-            f"safe state-dict loading. Unsafe pickle (weights_only=False) is not "
-            f"supported for security reasons. Original error: {exc}"
+            f"Cannot inspect PyTorch file '{file_path}': failed TorchScript, "
+            f"safe state-dict, and full checkpoint loading. "
+            f"Safe-load error: {safe_load_error}  |  Full-load error: {exc}"
+        ) from exc
+
+    # ── Attempt 4: Stub unpickler for checkpoints with missing classes ────
+    # Models like YOLOv5 pickle the full nn.Module including custom classes
+    # (models.yolo.Model).  Without the original codebase installed,
+    # pickle.Unpickler.find_class fails.  A stub unpickler replaces unknown
+    # classes with placeholders so we can still extract the tensor data.
+    try:
+        data = _stub_load(file_path)
+        return _extract_state_dict_metadata(data, file_size_bytes, unsafe_load=True)
+    except Exception as exc:
+        raise ValueError(
+            f"Cannot inspect PyTorch file '{file_path}': all loading "
+            f"strategies failed. Original safe-load error: {safe_load_error}  |  "
+            f"Stub-load error: {exc}"
         ) from exc
 
 

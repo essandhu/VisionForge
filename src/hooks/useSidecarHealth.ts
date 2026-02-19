@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { SIDECAR_URL } from "../lib/sidecar";
 
 // Maximum time between SSE events before we mark the sidecar as disconnected.
@@ -14,15 +14,20 @@ export interface SidecarHealthState {
   lastPing: number | null;
   uptime: number | null;
   error: string | null;
+  /** Force-close the SSE connection and reconnect. Call after restart_sidecar. */
+  reconnect: () => void;
 }
 
 /**
  * Connects to the sidecar SSE health stream and returns live health state.
  * Handles reconnection automatically (up to MAX_RETRIES).
  * Marks disconnected if no event is received within STALE_THRESHOLD_MS.
+ *
+ * Exposes `reconnect()` for external callers (e.g. restart button) to force
+ * a fresh SSE connection — resets the retry counter so auto-reconnect works again.
  */
 export function useSidecarHealth(): SidecarHealthState {
-  const [state, setState] = useState<SidecarHealthState>({
+  const [state, setState] = useState<Omit<SidecarHealthState, "reconnect">>({
     connected: false,
     lastPing: null,
     uptime: null,
@@ -34,6 +39,7 @@ export function useSidecarHealth(): SidecarHealthState {
   const stalenessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isMountedRef = useRef(true);
+  const connectRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -103,6 +109,7 @@ export function useSidecarHealth(): SidecarHealthState {
       };
     }
 
+    connectRef.current = connect;
     connect();
 
     return () => {
@@ -118,5 +125,24 @@ export function useSidecarHealth(): SidecarHealthState {
     };
   }, []);
 
-  return state;
+  const reconnect = useCallback(() => {
+    // Tear down current connection
+    if (reconnectTimerRef.current !== null) {
+      clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
+    }
+    if (esRef.current) {
+      esRef.current.close();
+      esRef.current = null;
+    }
+    // Reset retry counter so auto-reconnect has fresh budget
+    retriesRef.current = 0;
+    setState({ connected: false, lastPing: null, uptime: null, error: "Reconnecting…" });
+    // Reconnect after a short delay (sidecar needs time to start)
+    reconnectTimerRef.current = setTimeout(() => {
+      connectRef.current?.();
+    }, 1_000);
+  }, []);
+
+  return { ...state, reconnect };
 }
