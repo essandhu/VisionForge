@@ -10,27 +10,28 @@ See: .planning/PROJECT.md (updated 2026-02-18)
 ## Current Position
 
 Phase: 2 of 9 (Model Registry)
-Plan: 1 of 5 in current phase (complete)
-Status: In progress — Plan 01 complete: model inspector service, /models/inspect endpoint, SQLite models table, and Rust CRUD commands
-Last activity: 2026-02-19 — Plan 02-01 complete: PyTorch/ONNX/SafeTensors inspector, FastAPI models router, migrations, Tauri commands
+Plan: 2 of 5 in current phase (complete)
+Status: In progress — Plan 02 complete: model registry sidebar UI, native file dialog loading, drag-drop, resizable panel layout
+Last activity: 2026-02-19 — Plan 02-02 complete: ModelRegistryPanel, ModelCard, useModelRegistry, useModelDrop, react-resizable-panels layout
 
-Progress: [████░░░░░░] 22%
+Progress: [████░░░░░░] 24%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 7
+- Total plans completed: 9
 - Average duration: 2.7 min
-- Total execution time: 0.32 hours
+- Total execution time: 0.37 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-foundation | 7/7 | 18 min | 2.6 min |
+| 02-model-registry | 2/5 | 8 min | 4.0 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-07 (2 min), 01-06 (1 min), 01-05 (2 min), 01-03 (6 min), 01-02 (3 min)
+- Last 5 plans: 02-02 (4 min), 02-01 (4 min), 01-07 (2 min), 01-06 (1 min), 01-05 (2 min)
 - Trend: Stable
 
 *Updated after each plan completion*
@@ -73,6 +74,9 @@ Recent decisions affecting current work:
 - [02-01]: ONNX initializer name set used to filter graph.input — required for opset<9 models that embed weights as inputs
 - [02-01]: ID generation via SystemTime + DefaultHasher avoids adding uuid crate while producing unique model IDs
 - [02-01]: layer_summary capped at 200 entries for all formats — prevents JSON payload bloat for very large models
+- [Phase 02-02]: react-resizable-panels v4 uses Group/Panel/Separator and orientation= (not PanelGroup/PanelResizeHandle/direction=)
+- [Phase 02-02]: useModelRegistry hoisted to App.tsx root (props-down pattern) — avoids duplicate Tauri IPC state shared between sidebar and future detail panel
+- [Phase 02-02]: Tauri onDragDropEvent used for drag-drop (not HTML5 drag events) — required to get real filesystem paths for load_model invoke
 
 ### Pending Todos
 
@@ -89,5 +93,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Completed 02-01-PLAN.md — model inspector, /models/inspect endpoint, SQLite models table, Rust CRUD commands
-Resume file: .planning/phases/02-model-registry/02-01-SUMMARY.md
+Stopped at: Completed 02-02-PLAN.md — model registry sidebar UI, dialog plugin, drag-drop, resizable panel layout
+Resume file: .planning/phases/02-model-registry/02-02-SUMMARY.md
