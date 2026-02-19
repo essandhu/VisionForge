@@ -1,95 +1,119 @@
 ---
-status: diagnosed
+status: complete
 phase: 01-foundation
-source: 01-01-SUMMARY.md, 01-02-SUMMARY.md, 01-03-SUMMARY.md, 01-04-SUMMARY.md
-started: 2026-02-18T22:00:00Z
-updated: 2026-02-18T22:10:00Z
+source: 01-01-SUMMARY.md, 01-02-SUMMARY.md, 01-03-SUMMARY.md, 01-04-SUMMARY.md, 01-05-SUMMARY.md
+started: 2026-02-19T04:40:00Z
+updated: 2026-02-19T05:00:00Z
 ---
 
 ## Current Test
+<!-- OVERWRITE each test - shows where we are -->
 
 [testing complete]
 
 ## Tests
 
-### 1. App Launch & Splashscreen
-expected: Running `npm run tauri dev` opens a 480x360 splashscreen window with no title bar decorations, dark background, hexagon SVG logo, "VisionForge" wordmark, and a CSS spinner.
+### 1. App Build & Launch
+expected: Running `npm run tauri dev` compiles the Rust backend and opens a window. The build completes without icon-related or trait-import errors.
+result: pass
+
+### 2. Splashscreen
+expected: A 480x360 window appears with no title bar decorations, dark background (~#07070f), a geometric hexagon SVG logo, "VisionForge" wordmark, and a CSS spinner animation.
 result: issue
-reported: "leads to warning: 'build failed, waiting for other jobs to finish...' at the end of the process. No window opens."
-severity: blocker
+reported: "splashscreen never appears, app goes straight to dashboard"
+severity: major
 
-### 2. Splashscreen-to-Main Window Transition
-expected: After the Python sidecar health check succeeds (up to 120s on first launch for pip install), the splashscreen closes and the main window (1280x800) appears. If the sidecar fails, the main window still opens (no frozen splash).
+### 3. Splashscreen-to-Main Window Transition
+expected: After the Python sidecar health check succeeds (up to 120s on first launch for pip install), the splashscreen closes and the main window (1280x800) appears. If the sidecar fails to start, the main window still opens (no frozen splash).
 result: skipped
-reason: App does not build (blocker from Test 1)
+reason: Splashscreen never appears (blocked by Test 2)
 
-### 3. Dark Theme
-expected: The main window has a dark background (near-black gray-950) with light gray text. The entire UI consistently uses dark styling.
-result: skipped
-reason: App does not build (blocker from Test 1)
+### 4. Dark Theme
+expected: The main window has a dark background (near-black gray-950) with light gray text. The entire UI consistently uses dark styling — no white flashes or light-colored sections.
+result: pass
 
-### 4. Status Dashboard - Sidecar Health Card
-expected: A card labeled "Sidecar" shows a live connection status (connected with green indicator or disconnected with red). The status updates in real time via SSE stream without page refresh.
-result: skipped
-reason: App does not build (blocker from Test 1)
+### 5. Status Dashboard - Sidecar Health Card
+expected: A card labeled "Sidecar" shows a live connection status (green "Connected" indicator when healthy, red "Disconnected" when not). Status updates in real time via SSE stream without manual refresh.
+result: pass
 
-### 5. Status Dashboard - GPU/Compute Card
+### 6. Status Dashboard - GPU/Compute Card
 expected: A card shows GPU information: if CUDA GPU is present, shows GPU name, VRAM, and CUDA version. If no GPU, shows "CPU" as the compute device. Never crashes regardless of hardware.
-result: skipped
-reason: App does not build (blocker from Test 1)
+result: pass
 
-### 6. Status Dashboard - System Specs Card
+### 7. Status Dashboard - System Specs Card
 expected: A card shows system specs: CPU model, core/thread count, total RAM, Python version, and library versions (PyTorch, ONNX Runtime).
-result: skipped
-reason: App does not build (blocker from Test 1)
+result: issue
+reported: "system card is stuck on 'Loading system info...', relevant system information is never displayed"
+severity: major
 
-### 7. Status Dashboard - Database Card
-expected: A card shows SQLite database status confirming the database initialized successfully with WAL mode.
-result: skipped
-reason: App does not build (blocker from Test 1)
+### 8. Status Dashboard - Database Card
+expected: A card shows SQLite database status indicating the database initialized successfully.
+result: issue
+reported: "the database card shows 'Error' and dashes instead of actual database info"
+severity: major
 
-### 8. Status Dashboard - IPC Ping Test
-expected: A card allows sending a ping to the Python sidecar. Clicking it sends a request and shows the round-trip response confirming end-to-end IPC works (React -> Tauri -> Python sidecar -> back).
-result: skipped
-reason: App does not build (blocker from Test 1)
+### 9. Status Dashboard - IPC Ping Test
+expected: A card or button allows sending a ping to the Python sidecar. Clicking it sends a request and shows the round-trip response confirming end-to-end IPC works (React -> Tauri -> Python sidecar -> back).
+result: issue
+reported: "Result is error text with 'Failed to fetch' message below the button"
+severity: major
 
-### 9. Status Bar
+### 10. Status Bar
 expected: A fixed 32px bar at the bottom of the window shows a GPU badge (CUDA, MPS, or CPU), a live sidecar connection indicator (green dot when connected), and a keyboard shortcut hint.
-result: skipped
-reason: App does not build (blocker from Test 1)
+result: pass
 
-### 10. Developer Console (Ctrl+Shift+D)
+### 11. Developer Console (Ctrl+Shift+D)
 expected: Pressing Ctrl+Shift+D toggles a slide-in panel from the bottom showing timestamped sidecar log entries (stdout/stderr). The log has source filter buttons and auto-scrolls to newest entries.
-result: skipped
-reason: App does not build (blocker from Test 1)
+result: pass
 
-### 11. Clean Process Shutdown
-expected: Closing the app window terminates the Python sidecar process cleanly. After closing, no orphaned Python/uvicorn processes remain running (check via Task Manager or `tasklist | grep python`).
-result: skipped
-reason: App does not build (blocker from Test 1)
+### 12. Clean Process Shutdown
+expected: Closing the app window terminates the Python sidecar process cleanly. After closing, no orphaned Python/uvicorn processes remain running (check via Task Manager or `tasklist | findstr python`).
+result: pass
 
 ## Summary
 
-total: 11
-passed: 0
-issues: 1
+total: 12
+passed: 7
+issues: 4
 pending: 0
-skipped: 10
+skipped: 1
+skipped: 0
 
 ## Gaps
 
-- truth: "App launches successfully via npm run tauri dev, showing splashscreen window"
+- truth: "A 480x360 splashscreen window appears with dark background, hexagon SVG logo, VisionForge wordmark, and CSS spinner"
   status: failed
-  reason: "User reported: leads to warning: 'build failed, waiting for other jobs to finish...' at the end of the process. No window opens."
-  severity: blocker
-  test: 1
-  root_cause: "Missing src-tauri/icons/ directory — tauri_build::build() in build.rs requires icon files referenced in tauri.conf.json bundle.icon (icon.ico, icon.icns, PNGs). The entire icons directory was never created. On Windows, the build script specifically needs icon.ico to generate the Windows Resource file (.rc) embedded in the .exe."
-  artifacts:
-    - path: "src-tauri/tauri.conf.json"
-      issue: "bundle.icon references 5 icon files (32x32.png, 128x128.png, 128x128@2x.png, icon.icns, icon.ico) that do not exist"
-    - path: "src-tauri/build.rs"
-      issue: "tauri_build::build() fails because icons/icon.ico is missing"
-  missing:
-    - "Create src-tauri/icons/ directory with all required icon files"
-    - "Generate icons via npx tauri icon <source.png> or provide placeholders"
-  debug_session: ".planning/debug/tauri-build-failure.md"
+  reason: "User reported: splashscreen never appears, app goes straight to dashboard"
+  severity: major
+  test: 2
+  root_cause: ""
+  artifacts: []
+  missing: []
+  debug_session: ""
+- truth: "Database card shows SQLite database status indicating successful initialization"
+  status: failed
+  reason: "User reported: the database card shows 'Error' and dashes instead of actual database info"
+  severity: major
+  test: 8
+  root_cause: ""
+  artifacts: []
+  missing: []
+  debug_session: ""
+- truth: "IPC ping button sends request to sidecar and shows round-trip response confirming end-to-end IPC works"
+  status: failed
+  reason: "User reported: Result is error text with 'Failed to fetch' message below the button"
+  severity: major
+  test: 9
+  root_cause: ""
+  artifacts: []
+  missing: []
+  debug_session: ""
+- truth: "System specs card shows CPU model, core/thread count, total RAM, Python version, and library versions"
+  status: failed
+  reason: "User reported: system card is stuck on 'Loading system info...', relevant system information is never displayed"
+  severity: major
+  test: 7
+  root_cause: ""
+  artifacts: []
+  missing: []
+  debug_session: ""
