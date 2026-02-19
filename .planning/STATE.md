@@ -10,9 +10,9 @@ See: .planning/PROJECT.md (updated 2026-02-18)
 ## Current Position
 
 Phase: 1 of 9 (Foundation)
-Plan: 3 of 4 in current phase
-Status: In progress
-Last activity: 2026-02-19 — Plan 03 complete: Rust sidecar lifecycle integration with health polling, splashscreen, and dual-window configuration
+Plan: 4 of 4 in current phase (checkpoint: human verify)
+Status: In progress — awaiting Task 3 human verification
+Last activity: 2026-02-19 — Plan 04 Tasks 1+2 complete: React status dashboard, DevConsole, and StatusBar built; awaiting end-to-end verification
 
 Progress: [███░░░░░░░] 15%
 
@@ -57,6 +57,9 @@ Recent decisions affecting current work:
 - [01-03]: python/python3 fallback in spawn_sidecar — Windows uses `python`, macOS Ventura+ only has `python3`; covering both ensures cross-platform correctness
 - [01-03]: Static splashscreen (no Tauri API JS imports) — Rust drives the window transition, avoiding bundler complexity for a separate HTML file
 - [01-03]: Health check timeout 120s — generous first-launch budget for pip install; subsequent launches take ~2-3s as venv already exists
+- [01-04]: useSidecarHealth hoisted to App.tsx and passed as prop — avoids two parallel SSE connections when both StatusDashboard and StatusBar need health state
+- [01-04]: SIDECAR_URL as plain constant (not import.meta.env) — tsconfig.json lacks vite/client reference; constant is simpler and correct for fixed-port Phase 1
+- [01-04]: DevConsole always mounted (not conditionally rendered) — Tauri event listeners persist in background so sidecar log accumulates before user opens the console
 
 ### Pending Todos
 
@@ -73,5 +76,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Completed 01-03-PLAN.md — Rust sidecar lifecycle + splashscreen integration complete
-Resume file: .planning/phases/01-foundation/01-04-PLAN.md
+Stopped at: Checkpoint — 01-04-PLAN.md Task 3 (human verify: npm run tauri dev end-to-end)
+Resume file: .planning/phases/01-foundation/01-04-PLAN.md (Task 3 checkpoint)
