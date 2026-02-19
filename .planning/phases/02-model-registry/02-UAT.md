@@ -1,5 +1,5 @@
 ---
-status: complete
+status: diagnosed
 phase: 02-model-registry
 source: [02-01-SUMMARY.md, 02-02-SUMMARY.md, 02-03-SUMMARY.md, 02-04-SUMMARY.md]
 started: 2026-02-19T07:30:00Z
@@ -93,7 +93,6 @@ passed: 1
 issues: 5
 pending: 0
 skipped: 8
-skipped: 0
 
 ## Gaps
 
@@ -102,43 +101,56 @@ skipped: 0
   reason: "User reported: left sidebar is not resizeable and the current approach does not allow for enough space for all the information to be displayed, needs to be reworked based on frontend best practices"
   severity: major
   test: 1
-  root_cause: ""
-  artifacts: []
-  missing: []
-  debug_session: ""
+  root_cause: "react-resizable-panels v4 interprets plain numbers as pixels, not percentages. defaultSize={25} renders 25px wide instead of 25%. Additionally outer container uses min-h-screen instead of h-screen, and v4 import aliases mask v3 API usage."
+  artifacts:
+    - path: "src/App.tsx"
+      issue: "Panel sizes passed as numbers (pixels) instead of strings (percentages); outer container min-h-screen instead of h-screen; import aliases misleading"
+  missing:
+    - "Change Panel defaultSize/minSize/maxSize to strings: '25%', '280px', '40%'"
+    - "Change outer container from min-h-screen to h-screen"
+    - "Use canonical v4 import names (Group, Panel, Separator)"
+  debug_session: ".planning/debug/sidebar-sizing.md"
 - truth: "After selecting a model file via file dialog, it appears in the sidebar list and is auto-selected with visible content"
   status: failed
   reason: "User reported: Uploading via os file picker worked. Can't see what is displayed after that due to limited sidebar size"
   severity: major
   test: 3
-  root_cause: ""
-  artifacts: []
+  root_cause: "Same root cause as test 1 — sidebar renders at 25px due to number-as-pixels in react-resizable-panels v4"
+  artifacts:
+    - path: "src/App.tsx"
+      issue: "Panel sizes passed as numbers (pixels) instead of strings (percentages)"
   missing: []
-  debug_session: ""
+  debug_session: ".planning/debug/sidebar-sizing.md"
 - truth: "Model card shows display name, format badge, parameter count, architecture type, and file size"
   status: failed
   reason: "User reported: Can't tell due to limited sidebar size"
   severity: major
   test: 4
-  root_cause: ""
-  artifacts: []
+  root_cause: "Same root cause as test 1 — sidebar renders at 25px due to number-as-pixels in react-resizable-panels v4"
+  artifacts:
+    - path: "src/App.tsx"
+      issue: "Panel sizes passed as numbers (pixels) instead of strings (percentages)"
   missing: []
-  debug_session: ""
+  debug_session: ".planning/debug/sidebar-sizing.md"
 - truth: "Clicking a model in the sidebar shows a detail view in the main content area with full metadata"
   status: failed
   reason: "User reported: sidebar content not visible due to limited size"
   severity: major
   test: 5
-  root_cause: ""
-  artifacts: []
+  root_cause: "Same root cause as test 1 — sidebar renders at 25px due to number-as-pixels in react-resizable-panels v4"
+  artifacts:
+    - path: "src/App.tsx"
+      issue: "Panel sizes passed as numbers (pixels) instead of strings (percentages)"
   missing: []
-  debug_session: ""
+  debug_session: ".planning/debug/sidebar-sizing.md"
 - truth: "HuggingFace button in toolbar opens a search modal"
   status: failed
   reason: "User reported: huggingface button not visible"
   severity: major
   test: 12
-  root_cause: ""
-  artifacts: []
+  root_cause: "Same root cause as test 1 — sidebar toolbar clipped at 25px width, HuggingFace button overflows invisible"
+  artifacts:
+    - path: "src/App.tsx"
+      issue: "Panel sizes passed as numbers (pixels) instead of strings (percentages)"
   missing: []
-  debug_session: ""
+  debug_session: ".planning/debug/sidebar-sizing.md"
