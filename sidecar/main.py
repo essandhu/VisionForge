@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from sidecar.routers.health import router as health_router
+from sidecar.routers.hub import router as hub_router
 from sidecar.routers.models import router as models_router
 from sidecar.routers.system import router as system_router
 
@@ -32,6 +33,7 @@ app.add_middleware(
 app.include_router(health_router)
 app.include_router(system_router, prefix="/system")
 app.include_router(models_router)
+app.include_router(hub_router)
 
 
 @app.get("/")
