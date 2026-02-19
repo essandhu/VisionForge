@@ -43,7 +43,7 @@ end-to-end with streaming support.
   3. A ping command flows from the React UI through Tauri IPC to the Python sidecar and returns a streamed response visible in the UI
   4. SQLite database initializes on first launch with schema migration versioning in place
   5. GPU is detected and reported in the UI; app falls back gracefully to CPU when no GPU is present
-**Plans:** 4 plans
+**Plans:** 1/4 plans executed
 
 Plans:
 - [ ] 01-01-PLAN.md -- Tauri 2.x scaffold with React/TypeScript/Vite, Tailwind dark theme, SQLite database with WAL mode and migrations
@@ -176,7 +176,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 0/4 | Planned | - |
+| 1. Foundation | 1/4 | In Progress|  |
 | 2. Model Registry | 0/TBD | Not started | - |
 | 3. Dataset Registry | 0/TBD | Not started | - |
 | 4. Benchmark Execution | 0/TBD | Not started | - |

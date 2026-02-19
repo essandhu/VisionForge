@@ -10,9 +10,9 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Foundation
 
 - [ ] **FOUND-01**: Tauri desktop app launches on Windows, macOS, and Linux
-- [ ] **FOUND-02**: Python sidecar process starts and communicates with Rust core via streaming IPC
+- [x] **FOUND-02**: Python sidecar process starts and communicates with Rust core via streaming IPC
 - [ ] **FOUND-03**: SQLite database stores all project data, run results, and metadata
-- [ ] **FOUND-04**: GPU detection and graceful fallback to CPU when no GPU available (CUDA, MPS)
+- [x] **FOUND-04**: GPU detection and graceful fallback to CPU when no GPU available (CUDA, MPS)
 
 ### Model Management
 
@@ -111,9 +111,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | FOUND-01 | Phase 1 | Pending |
-| FOUND-02 | Phase 1 | Pending |
+| FOUND-02 | Phase 1 | Complete |
 | FOUND-03 | Phase 1 | Pending |
-| FOUND-04 | Phase 1 | Pending |
+| FOUND-04 | Phase 1 | Complete |
 | MODL-01 | Phase 2 | Pending |
 | MODL-02 | Phase 2 | Pending |
 | MODL-03 | Phase 2 | Pending |
