@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { sidecarGet, sidecarFetch } from '../../lib/sidecar';
-import { useHubSearch, HubModel, HubModelFile } from '../../hooks/useHubSearch';
+import { useHubSearch, HubModel, HubModelFile, fetchModelFiles } from '../../hooks/useHubSearch';
 import { useDownloadProgress } from '../../hooks/useDownloadProgress';
 import { DownloadProgress } from './DownloadProgress';
 
@@ -125,9 +125,10 @@ function ModelCard({ model, isSelected, onSelect }: ModelCardProps) {
 interface FileBrowserProps {
   model: HubModel;
   onDownload: (repoId: string, filename: string) => void;
+  loading?: boolean;
 }
 
-function FileBrowser({ model, onDownload }: FileBrowserProps) {
+function FileBrowser({ model, onDownload, loading }: FileBrowserProps) {
   const downloadableFiles = model.files.filter((f) => isDownloadable(f.name));
   const allFiles = model.files;
 
@@ -145,8 +146,14 @@ function FileBrowser({ model, onDownload }: FileBrowserProps) {
   return (
     <div className="flex flex-col">
       <div className="flex items-center justify-between px-3 py-2 border-b border-gray-700">
-        <span className="text-xs font-medium text-gray-400">
+        <span className="text-xs font-medium text-gray-400 flex items-center gap-1.5">
           {showAll ? `All files (${allFiles.length})` : `Model files (${downloadableFiles.length})`}
+          {loading && (
+            <svg className="w-3 h-3 animate-spin text-blue-400" viewBox="0 0 24 24" fill="none">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4l3-3-3-3v4a8 8 0 00-8 8h4z" />
+            </svg>
+          )}
         </span>
         {allFiles.length > downloadableFiles.length && (
           <button
@@ -209,9 +216,10 @@ interface ResultsPanelProps {
   selectedModel: HubModel | null;
   onSelectModel: (model: HubModel | null) => void;
   onDownload: (repoId: string, filename: string) => void;
+  fileSizesLoading?: boolean;
 }
 
-function ResultsPanel({ results, selectedModel, onSelectModel, onDownload }: ResultsPanelProps) {
+function ResultsPanel({ results, selectedModel, onSelectModel, onDownload, fileSizesLoading }: ResultsPanelProps) {
   if (selectedModel) {
     return (
       <div className="flex flex-col">
@@ -229,7 +237,7 @@ function ResultsPanel({ results, selectedModel, onSelectModel, onDownload }: Res
           <span className="text-xs text-gray-500">/</span>
           <span className="text-xs font-mono text-gray-300 truncate">{selectedModel.id}</span>
         </div>
-        <FileBrowser model={selectedModel} onDownload={onDownload} />
+        <FileBrowser model={selectedModel} onDownload={onDownload} loading={fileSizesLoading} />
       </div>
     );
   }
@@ -277,6 +285,7 @@ export function HubSearchModal({ isOpen, onClose, onDownloadComplete }: HubSearc
   const { query, setQuery, results, loading, error: searchError } = useHubSearch();
 
   const [selectedModel, setSelectedModel] = useState<HubModel | null>(null);
+  const [fileSizesLoading, setFileSizesLoading] = useState(false);
   const [directRepoId, setDirectRepoId] = useState<string | null>(null);
   const [directModelData, setDirectModelData] = useState<HubModel | null>(null);
   const [directLoading, setDirectLoading] = useState(false);
@@ -291,6 +300,7 @@ export function HubSearchModal({ isOpen, onClose, onDownloadComplete }: HubSearc
   useEffect(() => {
     if (!isOpen) {
       setSelectedModel(null);
+      setFileSizesLoading(false);
       setDirectRepoId(null);
       setDirectModelData(null);
       setDirectLoading(false);
@@ -355,6 +365,25 @@ export function HubSearchModal({ isOpen, onClose, onDownloadComplete }: HubSearc
     },
     [setQuery],
   );
+
+  // Select model and fetch actual file sizes from new endpoint
+  const handleSelectModel = useCallback(async (model: HubModel | null) => {
+    if (!model) {
+      setSelectedModel(null);
+      return;
+    }
+    setSelectedModel(model);
+    setFileSizesLoading(true);
+    try {
+      const filesWithSizes = await fetchModelFiles(model.id);
+      // Merge sizes into the selected model
+      setSelectedModel((prev) => prev ? { ...prev, files: filesWithSizes } : prev);
+    } catch {
+      // Silently fall back to search result files (without sizes)
+    } finally {
+      setFileSizesLoading(false);
+    }
+  }, []);
 
   // Start a download
   const handleDownload = useCallback(async (repoId: string, filename: string) => {
@@ -522,8 +551,9 @@ export function HubSearchModal({ isOpen, onClose, onDownloadComplete }: HubSearc
                     <ResultsPanel
                       results={results}
                       selectedModel={selectedModel}
-                      onSelectModel={setSelectedModel}
+                      onSelectModel={handleSelectModel}
                       onDownload={handleDownload}
+                      fileSizesLoading={fileSizesLoading}
                     />
                   )}
                 </div>

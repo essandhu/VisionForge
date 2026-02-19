@@ -14,11 +14,16 @@ export function useModelDrop(onFilesDropped: (paths: string[]) => void): UseMode
   const [isDragOver, setIsDragOver] = useState(false);
 
   useEffect(() => {
-    let unlisten: (() => void) | undefined;
+    // cancelled is declared synchronously so cleanup always captures it,
+    // even if the async IIFE hasn't finished awaiting yet (React StrictMode
+    // double-invocation race condition fix).
+    let cancelled = false;
 
     (async () => {
       const webview = getCurrentWebview();
-      unlisten = await webview.onDragDropEvent((event) => {
+      const unlistenFn = await webview.onDragDropEvent((event) => {
+        if (cancelled) return; // Guard against stale listener after cleanup
+
         const { type } = event.payload;
 
         if (type === 'over') {
@@ -37,10 +42,16 @@ export function useModelDrop(onFilesDropped: (paths: string[]) => void): UseMode
           }
         }
       });
+
+      // If cleanup already ran while we were awaiting, immediately unlisten
+      // so the leaked listener is removed even though cleanup already returned.
+      if (cancelled) {
+        unlistenFn();
+      }
     })();
 
     return () => {
-      unlisten?.();
+      cancelled = true;
     };
   }, [onFilesDropped]);
 
