@@ -345,10 +345,16 @@ export function HubSearchModal({ isOpen, onClose, onDownloadComplete }: HubSearc
           const results = await sidecarGet<HubModel[]>(`/hub/search?query=${encoded}&limit=5`);
           // Find exact match
           const exact = results.find((m) => m.id === ref);
-          if (exact) {
-            setDirectModelData(exact);
-          } else if (results.length > 0) {
-            setDirectModelData(results[0]);
+          const matchedModel = exact || (results.length > 0 ? results[0] : null);
+          if (matchedModel) {
+            setDirectModelData(matchedModel);
+            // Fetch actual file sizes from dedicated endpoint
+            try {
+              const filesWithSizes = await fetchModelFiles(matchedModel.id);
+              setDirectModelData((prev) => prev ? { ...prev, files: filesWithSizes } : prev);
+            } catch {
+              // Fall back to search result files (without sizes)
+            }
           } else {
             setDirectError(`Model "${ref}" not found on HuggingFace Hub.`);
           }
