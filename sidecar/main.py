@@ -21,6 +21,7 @@ app.add_middleware(
         "http://localhost:1420",
         "tauri://localhost",
         "https://tauri.localhost",
+        "http://tauri.localhost",
     ],
     allow_methods=["*"],
     allow_headers=["*"],

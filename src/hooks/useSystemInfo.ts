@@ -25,7 +25,7 @@ export function useSystemInfo(): SystemInfoState {
       const data = await sidecarGet<SystemInfo>(path);
       setInfo(data);
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to fetch system info";
+      const message = (err instanceof Error && err.message) ? err.message : "Failed to fetch system info";
       setError(message);
     } finally {
       setLoading(false);
