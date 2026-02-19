@@ -10,27 +10,27 @@ See: .planning/PROJECT.md (updated 2026-02-18)
 ## Current Position
 
 Phase: 1 of 9 (Foundation)
-Plan: 6 of 6 in current phase (complete)
-Status: Complete — all 6 plans in Phase 1 executed (including gap closure 01-06)
-Last activity: 2026-02-19 — Plan 06 complete: Splashscreen moved to public/; CORS extended to http://tauri.localhost; useSystemInfo error handling fixed
+Plan: 7 of 7 in current phase (complete)
+Status: Complete — all 7 plans in Phase 1 executed (including gap closure plans 01-06 and 01-07)
+Last activity: 2026-02-19 — Plan 07 complete: DB status shape fixed ({connected, path, migration_version}); tauri-plugin-http installed for fetch() unblocking
 
 Progress: [████░░░░░░] 20%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 6
-- Average duration: 3.2 min
+- Total plans completed: 7
+- Average duration: 2.7 min
 - Total execution time: 0.32 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01-foundation | 6/6 | 16 min | 2.7 min |
+| 01-foundation | 7/7 | 18 min | 2.6 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-06 (1 min), 01-05 (2 min), 01-03 (6 min), 01-02 (3 min), 01-01 (4 min)
+- Last 5 plans: 01-07 (2 min), 01-06 (1 min), 01-05 (2 min), 01-03 (6 min), 01-02 (3 min)
 - Trend: Stable
 
 *Updated after each plan completion*
@@ -65,6 +65,9 @@ Recent decisions affecting current work:
 - [Phase 01]: Splashscreen served from public/ not src/: Vite only exposes public/ contents at root URL; files in src/ require explicit module imports
 - [Phase 01]: CORS must include both http://tauri.localhost and https://tauri.localhost: Windows WebView2 sends HTTP origin in Tauri 2.x, HTTPS variant alone blocks all system info requests
 - [Phase 01]: Empty err.message guard in useSystemInfo: (err instanceof Error && err.message) guards against opaque CORS errors that produce empty string, preventing silent infinite loading state
+- [01-07]: DbPool extended to two-field newtype (SqlitePool, String) — path needed by get_db_status without adding a separate managed state type
+- [01-07]: query_scalar with CAST(version AS TEXT) for _sqlx_migrations — version column is INTEGER; cast ensures String decode; avoids row struct definition
+- [01-07]: tauri-plugin-http required for any fetch() from Tauri 2.x WebView; HTTP permissions scoped to 127.0.0.1:8765/** only (least-privilege)
 
 ### Pending Todos
 
@@ -81,5 +84,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Completed 01-06-PLAN.md (gap closure: splashscreen + system info CORS — Phase 1 Foundation fully complete)
+Stopped at: Completed 01-07-PLAN.md (gap closure: DB status shape + tauri-plugin-http — all Phase 1 UAT gaps closed)
 Resume file: .planning/phases/02-*/02-01-PLAN.md (next phase)
