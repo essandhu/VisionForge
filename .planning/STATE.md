@@ -10,27 +10,27 @@ See: .planning/PROJECT.md (updated 2026-02-18)
 ## Current Position
 
 Phase: 1 of 9 (Foundation)
-Plan: 5 of 5 in current phase (complete)
-Status: Complete — all 5 plans in Phase 1 executed
-Last activity: 2026-02-19 — Plan 05 complete: Tauri icon set generated, cargo check passes
+Plan: 6 of 6 in current phase (complete)
+Status: Complete — all 6 plans in Phase 1 executed (including gap closure 01-06)
+Last activity: 2026-02-19 — Plan 06 complete: Splashscreen moved to public/; CORS extended to http://tauri.localhost; useSystemInfo error handling fixed
 
 Progress: [████░░░░░░] 20%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 4
-- Average duration: 3.8 min
-- Total execution time: 0.25 hours
+- Total plans completed: 6
+- Average duration: 3.2 min
+- Total execution time: 0.32 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01-foundation | 4/5 | 15 min | 3.8 min |
+| 01-foundation | 6/6 | 16 min | 2.7 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-05 (2 min), 01-03 (6 min), 01-02 (3 min), 01-01 (4 min)
+- Last 5 plans: 01-06 (1 min), 01-05 (2 min), 01-03 (6 min), 01-02 (3 min), 01-01 (4 min)
 - Trend: Stable
 
 *Updated after each plan completion*
@@ -62,6 +62,9 @@ Recent decisions affecting current work:
 - [01-04]: DevConsole always mounted (not conditionally rendered) — Tauri event listeners persist in background so sidecar log accumulates before user opens the console
 - [01-05]: Placeholder icon uses V polygon on slate-900 background to match the app's design language; to be replaced with branded icon before release
 - [01-05]: Tauri 2.x requires explicit trait imports: use tauri::{Emitter, Manager} wherever .emit(), .manage(), .get_webview_window() are called
+- [Phase 01]: Splashscreen served from public/ not src/: Vite only exposes public/ contents at root URL; files in src/ require explicit module imports
+- [Phase 01]: CORS must include both http://tauri.localhost and https://tauri.localhost: Windows WebView2 sends HTTP origin in Tauri 2.x, HTTPS variant alone blocks all system info requests
+- [Phase 01]: Empty err.message guard in useSystemInfo: (err instanceof Error && err.message) guards against opaque CORS errors that produce empty string, preventing silent infinite loading state
 
 ### Pending Todos
 
@@ -78,5 +81,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Completed 01-05-PLAN.md (all tasks complete — Phase 1 Foundation plans all executed)
+Stopped at: Completed 01-06-PLAN.md (gap closure: splashscreen + system info CORS — Phase 1 Foundation fully complete)
 Resume file: .planning/phases/02-*/02-01-PLAN.md (next phase)
