@@ -20,7 +20,7 @@ into a polished, demo-ready application with a first-run wizard and conference-q
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation** - Tauri shell, Python sidecar lifecycle, streaming IPC protocol, and SQLite schema (completed 2026-02-19)
-- [ ] **Phase 2: Model Registry** - Load PyTorch, ONNX, SafeTensors, and HuggingFace Hub models with metadata inspection (UAT gap closure in progress)
+- [x] **Phase 2: Model Registry** - Load PyTorch, ONNX, SafeTensors, and HuggingFace Hub models with metadata inspection (UAT gap closure in progress) (completed 2026-02-19)
 - [ ] **Phase 3: Dataset Registry** - Load COCO, VOC, ImageNet, and HuggingFace Datasets with browse-before-run preview
 - [ ] **Phase 4: Benchmark Execution** - Run inference with progress/cancellation, compute standard metrics, view confusion matrix
 - [ ] **Phase 5: Results and Error Analysis** - Worst predictions, sample-level inspection, per-class breakdown, and export
@@ -65,7 +65,7 @@ HuggingFace Hub — and immediately see model metadata without running inference
   3. User can open a .safetensors file and see its architecture metadata
   4. User can search HuggingFace Hub, select a model, and watch it download with a progress bar — model is usable after download completes
   5. Model registry panel shows all loaded models with their format, architecture, and input/output shape metadata
-**Plans:** 7 plans (5 complete, 2 gap closure)
+**Plans:** 7/7 plans complete
 
 Plans:
 - [x] 02-01-PLAN.md -- Python model inspector (PyTorch/ONNX/SafeTensors), sidecar API, SQLite models table, Rust Tauri commands
@@ -187,7 +187,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 7/7 | Complete   | 2026-02-19 |
-| 2. Model Registry | 5/7 | UAT gap closure | - |
+| 2. Model Registry | 7/7 | Complete   | 2026-02-19 |
 | 3. Dataset Registry | 0/TBD | Not started | - |
 | 4. Benchmark Execution | 0/TBD | Not started | - |
 | 5. Results and Error Analysis | 0/TBD | Not started | - |

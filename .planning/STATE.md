@@ -5,14 +5,14 @@
 See: .planning/PROJECT.md (updated 2026-02-18)
 
 **Core value:** Engineers can load any vision model, run it against any dataset, and immediately see where it succeeds, where it fails, why it fails, and how it performs operationally — all in one beautiful, local tool.
-**Current focus:** Phase 2 complete — advancing to Phase 3 (Dataset Manager)
+**Current focus:** Phase 2 gap closure complete — advancing to Phase 3 (Dataset Manager)
 
 ## Current Position
 
 Phase: 2 of 9 (Model Registry) — COMPLETE
-Plan: 5 of 5 in current phase (complete)
-Status: Phase 02 complete — sidebar sizing fixed; all 5 UAT failures resolved; ready for Phase 03 Dataset Manager
-Last activity: 2026-02-19 — Plan 02-05 complete: react-resizable-panels v4 sizing fix (string percentages, h-screen layout)
+Plan: 6 of 6 in current phase (complete)
+Status: Phase 02 fully complete — tag persistence SQL bind fix + drag-drop StrictMode race fixed; ready for Phase 03 Dataset Manager
+Last activity: 2026-02-19 — Plan 02-06 complete: tag persistence SQL bind mismatch fix + drag-drop cancelled-flag deduplication
 
 Progress: [██████░░░░] 34%
 
@@ -35,6 +35,7 @@ Progress: [██████░░░░] 34%
 - Trend: Stable
 
 *Updated after each plan completion*
+| Phase 02-model-registry P07 | 4 | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -89,6 +90,8 @@ Recent decisions affecting current work:
 - [02-05]: react-resizable-panels v4 numeric defaultSize={25} = 25px, not 25% — must use string "25%" for percentage sizing
 - [02-05]: minSize="280px" (pixel absolute) preferred over percentage for sidebar minimum — ensures toolbar buttons always fit regardless of window width
 - [02-05]: h-screen instead of min-h-screen on outer container — min-h-screen allows page to grow taller than viewport, breaking IDE-style fixed layout
+- [Phase 02-model-registry]: HfApi.model_info(files_metadata=True) is the only HF Hub API that populates file sizes — list_models(full=True) does not populate sibling.size
+- [Phase 02-model-registry]: tqdm non-TTY fix: self.disable = False after super().__init__() overrides auto-detection that disables progress in subprocess contexts
 
 ### Pending Todos
 
@@ -105,5 +108,6 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Completed 02-05-PLAN.md — react-resizable-panels v4 sidebar sizing fix; Phase 02 complete
+Stopped at: Completed 02-07-PLAN.md — HF file sizes via model_info(files_metadata=True) and tqdm non-TTY progress fix
+Resume file: .planning/phases/02-model-registry/02-07-SUMMARY.md
 Resume file: .planning/phases/02-model-registry/02-05-SUMMARY.md
