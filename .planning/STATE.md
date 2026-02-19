@@ -5,33 +5,33 @@
 See: .planning/PROJECT.md (updated 2026-02-18)
 
 **Core value:** Engineers can load any vision model, run it against any dataset, and immediately see where it succeeds, where it fails, why it fails, and how it performs operationally — all in one beautiful, local tool.
-**Current focus:** Phase 2 — Model Registry
+**Current focus:** Phase 2 complete — advancing to Phase 3 (Dataset Manager)
 
 ## Current Position
 
-Phase: 2 of 9 (Model Registry)
-Plan: 4 of 5 in current phase (complete)
-Status: In progress — Plan 04 complete: HuggingFace Hub integration with search modal, SSE download progress, auto-registration
-Last activity: 2026-02-19 — Plan 02-04 complete: HF Hub search + download sidecar endpoints, HubSearchModal, DownloadProgress, hub_repo_id in DB
+Phase: 2 of 9 (Model Registry) — COMPLETE
+Plan: 5 of 5 in current phase (complete)
+Status: Phase 02 complete — sidebar sizing fixed; all 5 UAT failures resolved; ready for Phase 03 Dataset Manager
+Last activity: 2026-02-19 — Plan 02-05 complete: react-resizable-panels v4 sizing fix (string percentages, h-screen layout)
 
-Progress: [█████░░░░░] 31%
+Progress: [██████░░░░] 34%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 9
-- Average duration: 2.7 min
-- Total execution time: 0.37 hours
+- Total plans completed: 10
+- Average duration: 2.6 min
+- Total execution time: 0.39 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-foundation | 7/7 | 18 min | 2.6 min |
-| 02-model-registry | 4/5 | 17 min | 4.3 min |
+| 02-model-registry | 5/5 | 18 min | 3.6 min |
 
 **Recent Trend:**
-- Last 5 plans: 02-04 (6 min), 02-03 (3 min), 02-02 (4 min), 02-01 (4 min), 01-07 (2 min)
+- Last 5 plans: 02-05 (1 min), 02-04 (6 min), 02-03 (3 min), 02-02 (4 min), 02-01 (4 min)
 - Trend: Stable
 
 *Updated after each plan completion*
@@ -86,6 +86,9 @@ Recent decisions affecting current work:
 - [02-04]: HfApi.list_models() uses keyword args (filter=, sort=, direction=) not deprecated ModelFilter class
 - [02-04]: ResultsPanel extracted as separate component to avoid TypeScript narrowing selectedModel to never in JSX ternary else branch
 - [02-04]: load_model Rust command accepts Option<String> hub_repo_id — inserts source="huggingface" when provided, "local" otherwise
+- [02-05]: react-resizable-panels v4 numeric defaultSize={25} = 25px, not 25% — must use string "25%" for percentage sizing
+- [02-05]: minSize="280px" (pixel absolute) preferred over percentage for sidebar minimum — ensures toolbar buttons always fit regardless of window width
+- [02-05]: h-screen instead of min-h-screen on outer container — min-h-screen allows page to grow taller than viewport, breaking IDE-style fixed layout
 
 ### Pending Todos
 
@@ -95,12 +98,12 @@ None yet.
 
 - [Phase 1 - RESOLVED]: Rust toolchain confirmed working — cargo check passes as of 01-05 execution
 - [Phase 1 - RESOLVED]: Tauri v2 sidecar API confirmed working — tauri-plugin-shell v2 API verified functional during 01-05
-- [Phase 2]: Verify HuggingFace `snapshot_download` / `hf_hub_download` API before implementing download manager
+- [Phase 2 - RESOLVED]: HuggingFace hf_hub_download API verified working in 02-04
 - [Phase 4]: Verify TanStack Query custom Tauri IPC adapter pattern and react-konva React 19 compatibility
 - [Phase 8]: Verify ONNX Runtime quantization Python API (`onnxruntime.quantization`) against current docs — API has evolved
 
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Completed 02-04-PLAN.md — HF Hub integration: search endpoints, download SSE, HubSearchModal, DownloadProgress, hub_repo_id in DB
-Resume file: .planning/phases/02-model-registry/02-04-SUMMARY.md
+Stopped at: Completed 02-05-PLAN.md — react-resizable-panels v4 sidebar sizing fix; Phase 02 complete
+Resume file: .planning/phases/02-model-registry/02-05-SUMMARY.md
