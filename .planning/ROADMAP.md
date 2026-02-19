@@ -19,7 +19,7 @@ into a polished, demo-ready application with a first-run wizard and conference-q
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [x] **Phase 1: Foundation** - Tauri shell, Python sidecar lifecycle, streaming IPC protocol, and SQLite schema (completed 2026-02-19)
+- [ ] **Phase 1: Foundation** - Tauri shell, Python sidecar lifecycle, streaming IPC protocol, and SQLite schema
 - [ ] **Phase 2: Model Registry** - Load PyTorch, ONNX, SafeTensors, and HuggingFace Hub models with metadata inspection
 - [ ] **Phase 3: Dataset Registry** - Load COCO, VOC, ImageNet, and HuggingFace Datasets with browse-before-run preview
 - [ ] **Phase 4: Benchmark Execution** - Run inference with progress/cancellation, compute standard metrics, view confusion matrix
@@ -43,14 +43,16 @@ end-to-end with streaming support.
   3. A ping command flows from the React UI through Tauri IPC to the Python sidecar and returns a streamed response visible in the UI
   4. SQLite database initializes on first launch with schema migration versioning in place
   5. GPU is detected and reported in the UI; app falls back gracefully to CPU when no GPU is present
-**Plans:** 5/5 plans complete
+**Plans:** 7 plans
 
 Plans:
 - [x] 01-01-PLAN.md -- Tauri 2.x scaffold with React/TypeScript/Vite, Tailwind dark theme, SQLite database with WAL mode and migrations
 - [x] 01-02-PLAN.md -- Python sidecar with FastAPI server, health/SSE endpoints, bootstrap script, GPU/hardware detection
 - [x] 01-03-PLAN.md -- Rust sidecar lifecycle management, health polling, branded splashscreen, window transition
-- [ ] 01-04-PLAN.md -- Status dashboard UI, developer console, status bar, end-to-end verification checkpoint
-- [ ] 01-05-PLAN.md -- Gap closure: generate Tauri icon files to unblock Rust build
+- [x] 01-04-PLAN.md -- Status dashboard UI, developer console, status bar, end-to-end verification checkpoint
+- [x] 01-05-PLAN.md -- Gap closure: generate Tauri icon files to unblock Rust build
+- [ ] 01-06-PLAN.md -- Gap closure: fix splashscreen path for Vite dev server, CORS origins, error handling
+- [ ] 01-07-PLAN.md -- Gap closure: fix DB status response shape, install tauri-plugin-http
 
 ### Phase 2: Model Registry
 **Goal**: Users can load any supported model format — local files or pulled from
@@ -177,7 +179,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 5/5 | Complete   | 2026-02-19 |
+| 1. Foundation | 5/7 | Gap closure | - |
 | 2. Model Registry | 0/TBD | Not started | - |
 | 3. Dataset Registry | 0/TBD | Not started | - |
 | 4. Benchmark Execution | 0/TBD | Not started | - |
