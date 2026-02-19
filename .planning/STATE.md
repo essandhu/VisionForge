@@ -110,5 +110,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Completed 02-06-PLAN.md — tag persistence SQL bind fix + drag-drop StrictMode cancelled flag deduplication
-Resume file: .planning/phases/02-model-registry/02-06-SUMMARY.md
+Stopped at: Phase 3 context gathered
+Resume file: .planning/phases/03-dataset-registry/03-CONTEXT.md
