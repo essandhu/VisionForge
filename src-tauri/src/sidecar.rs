@@ -142,9 +142,25 @@ pub async fn wait_for_sidecar(port: u16, timeout_secs: u64) -> Result<(), String
     }
 }
 
-/// Kill the sidecar process gracefully.
+/// Shut down the sidecar process cleanly.
 /// Called from `RunEvent::Exit` to prevent orphaned Python processes.
+///
+/// Sends `POST /shutdown` first so uvicorn exits gracefully (important on
+/// Windows where TerminateProcess does not propagate to child processes),
+/// then kills the child handle as backup.
 pub fn kill_sidecar(state: &Arc<Mutex<Option<CommandChild>>>) {
+    let port: u16 = std::env::var("VISIONFORGE_PORT")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(8765);
+
+    // Graceful shutdown — best-effort, blocking HTTP call
+    let _ = reqwest::blocking::Client::builder()
+        .timeout(std::time::Duration::from_secs(2))
+        .build()
+        .and_then(|c| c.post(format!("http://127.0.0.1:{port}/shutdown")).send());
+
+    // Kill the child handle as backup
     let mut lock = match state.lock() {
         Ok(g) => g,
         Err(e) => {
