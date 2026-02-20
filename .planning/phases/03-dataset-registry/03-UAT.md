@@ -1,12 +1,13 @@
 ---
-status: diagnosed
+status: complete
 phase: 03-dataset-registry
-source: [03-01-SUMMARY.md, 03-02-SUMMARY.md, 03-03-SUMMARY.md, 03-04-SUMMARY.md]
+source: [03-01-SUMMARY.md, 03-02-SUMMARY.md, 03-03-SUMMARY.md, 03-04-SUMMARY.md, 03-05-SUMMARY.md]
 started: 2026-02-20T00:20:00Z
-updated: 2026-02-20T00:45:00Z
+updated: 2026-02-20T06:15:00Z
 ---
 
 ## Current Test
+<!-- OVERWRITE each test - shows where we are -->
 
 [testing complete]
 
@@ -39,29 +40,37 @@ result: pass
 ### 7. Dataset Thumbnail Grid
 expected: Below the metadata in the detail panel, a thumbnail grid shows dataset sample images in a responsive grid (4 columns on wide screen, fewer on narrow). Thumbnails load lazily (not all at once). A skeleton loading state appears while fetching.
 result: issue
-reported: "samples flicker then show 'no samples found', even though the page count seems accurate based on total sample count"
+reported: "sample skeletons are shown but images never load"
 severity: major
+previous: issue — "samples flicker then show 'no samples found'" (fixed in 03-05)
 
 ### 8. Annotation Overlays on Thumbnails
 expected: Bounding boxes render as colored rectangles with small class labels on the thumbnails. Segmentation masks (if present) render with ~30% opacity colored fill. Keypoints (if present) render as small colored dots. Annotations are ON by default.
-result: skipped
-reason: Blocked by Test 7 — thumbnails don't load
+result: issue
+reported: "just the loading skeleton with nothing else"
+severity: major
+previous: skipped — blocked by Test 7
 
 ### 9. Annotation Toggle Controls
 expected: Above or near the thumbnail grid, toggle buttons for "Boxes", "Masks", and "Keypoints" are visible. Each can be toggled independently. Turning off "Boxes" hides bounding box overlays while keeping masks/keypoints. Masks/Keypoints toggles only appear if the dataset has those annotation types.
-result: skipped
-reason: Blocked by Test 7 — thumbnails don't load
+result: issue
+reported: "toggle buttons not visible"
+severity: major
+previous: skipped — blocked by Test 7
 
 ### 10. Class Chip Filtering
 expected: A row of class name chips appears above the thumbnail grid. Clicking a chip filters the grid to show only samples containing that class. Active chips are colored, inactive are gray. Multiple chips can be selected.
-result: skipped
-reason: Blocked by Test 7 — thumbnails don't load
+result: issue
+reported: "there is a chip that says 'Boxes' for every dataset, but nothing else"
+severity: major
+previous: skipped — blocked by Test 7
 
 ### 11. Pagination Through Dataset Samples
 expected: Below the thumbnail grid, Prev/Next buttons allow navigating through pages of samples (50 per page). Page indicator shows "Page X of Y". Prev is disabled on first page, Next on last page.
 result: issue
-reported: "pagination buttons appear and change the active page number on click, but each page still has 'no samples found'"
+reported: "buttons appear, page numbers change on click, but placeholders do not change or refresh on click"
 severity: major
+previous: issue — "pagination buttons change page number but 'no samples found'" (fixed in 03-05)
 
 ### 12. Remove Dataset from Registry
 expected: A kebab menu (three dots) on a dataset card or a "Remove Dataset" button in the detail panel shows a remove option. Confirming removal deletes the dataset from the list. If it was selected, the detail panel clears.
@@ -74,61 +83,100 @@ result: pass
 ### 14. HuggingFace Dataset Download and Auto-Registration
 expected: After selecting a dataset and split in the HF modal, clicking "Download" starts a download with a progress bar. On completion, the dataset is automatically added to the registry with source="huggingface" and the modal closes.
 result: issue
-reported: "after clicking download, progress bar and percentage remain locked at 0% until eventually the download fails with error: connection lost"
+reported: "after downloading, 'sidecar inspect failed' error in sidebar, dataset not added"
 severity: major
+previous: issue — "progress bar locked at 0%, connection lost" (fixed in 03-05)
 
 ## Summary
 
 total: 14
 passed: 8
-issues: 3
+issues: 6
 pending: 0
-skipped: 3
+skipped: 0
 
 ## Gaps
 
 - truth: "Thumbnail grid shows dataset sample images in a responsive grid with lazy loading"
-  status: failed
-  reason: "User reported: samples flicker then show 'no samples found', even though the page count seems accurate based on total sample count"
+  status: resolved
+  reason: "Round 1: samples flicker then show 'no samples found' — fixed by 03-05 ID mismatch fix"
   severity: major
   test: 7
-  root_cause: "ID mismatch: sidecar POST /datasets/inspect generates UUID and caches under it, but Rust load_dataset generates its own hex ID for SQLite. Frontend sends SQLite hex ID to sidecar GET /datasets/{id}/samples, which fails cache lookup (keyed by UUID), returning 422. Error is swallowed by catch block."
-  artifacts:
-    - path: "src-tauri/src/datasets.rs"
-      issue: "Line 126: generate_id() creates new ID instead of using sidecar's dataset_id from inspect response"
-    - path: "sidecar/routers/datasets.py"
-      issue: "Line 63: uuid.uuid4() generates cache key that never matches frontend's ID"
-    - path: "src/components/DatasetRegistry/DatasetBrowser.tsx"
-      issue: "Line 186: catch block swallows 422 error, sets samples to empty array"
-  missing:
-    - "Rust load_dataset must extract dataset_id from sidecar inspect response and use it as SQLite record ID"
+  root_cause: "ID mismatch (resolved in 03-05)"
   debug_session: ".planning/debug/samples-not-loading.md"
 
 - truth: "Pagination navigates through pages of samples showing thumbnails on each page"
-  status: failed
-  reason: "User reported: pagination buttons appear and change the active page number on click, but each page still has 'no samples found'"
+  status: resolved
+  reason: "Round 1: pagination buttons but 'no samples found' — fixed by 03-05 ID mismatch fix"
   severity: major
   test: 11
-  root_cause: "Same root cause as Test 7 — ID mismatch between SQLite record and sidecar cache. Pagination controls work because sampleCount comes from SQLite (correct), but sample fetch fails because dataset_id doesn't match sidecar cache key."
-  artifacts:
-    - path: "src-tauri/src/datasets.rs"
-      issue: "Same as Test 7 — generate_id() vs sidecar UUID"
-  missing:
-    - "Same fix as Test 7 — use sidecar's dataset_id"
+  root_cause: "Same ID mismatch as Test 7 (resolved in 03-05)"
   debug_session: ".planning/debug/samples-not-loading.md"
 
 - truth: "HuggingFace dataset download completes with progress bar and auto-registers in registry"
-  status: failed
-  reason: "User reported: after clicking download, progress bar and percentage remain locked at 0% until eventually the download fails with error: connection lost"
+  status: resolved
+  reason: "Round 1: progress bar locked at 0% — fixed by 03-05 EventSource error handler fix"
   severity: major
   test: 14
-  root_cause: "EventSource 'error' event handler in useDownloadProgress.ts catches both server-sent error messages AND connection-level errors. Connection-level errors have no .data property, causing JSON.parse(undefined) to throw, which triggers es.close() — permanently killing the connection on any transient error during SSE handshake. Secondary: CORS allow_origins missing http://127.0.0.1:1420."
-  artifacts:
-    - path: "src/hooks/useDownloadProgress.ts"
-      issue: "Line 145: addEventListener('error') doesn't distinguish connection-level vs server-sent errors; es.close() called on first transient error"
-    - path: "sidecar/main.py"
-      issue: "CORS allow_origins missing http://127.0.0.1:1420 Vite dev server origin"
-  missing:
-    - "Guard error handler: check typeof event.data before JSON.parse; let connection-level errors use onerror with retry counter"
-    - "Add http://127.0.0.1:1420 to CORS allow_origins"
+  root_cause: "EventSource error handler collision (resolved in 03-05)"
   debug_session: ".planning/debug/hf-download-stuck.md"
+
+- truth: "Thumbnail grid shows dataset sample images (not just skeletons)"
+  status: failed
+  reason: "User reported: sample skeletons are shown but images never load"
+  severity: major
+  test: 7
+  root_cause: ""
+  artifacts: []
+  missing: []
+  debug_session: ""
+
+- truth: "Annotation overlays (bounding boxes, masks, keypoints) render on thumbnails"
+  status: failed
+  reason: "User reported: just the loading skeleton with nothing else"
+  severity: major
+  test: 8
+  root_cause: ""
+  artifacts: []
+  missing: []
+  debug_session: ""
+
+- truth: "Annotation toggle buttons (Boxes, Masks, Keypoints) are visible above thumbnail grid"
+  status: failed
+  reason: "User reported: toggle buttons not visible"
+  severity: major
+  test: 9
+  root_cause: ""
+  artifacts: []
+  missing: []
+  debug_session: ""
+
+- truth: "Class name chips appear above thumbnail grid for filtering by class"
+  status: failed
+  reason: "User reported: there is a chip that says 'Boxes' for every dataset, but nothing else"
+  severity: major
+  test: 10
+  root_cause: ""
+  artifacts: []
+  missing: []
+  debug_session: ""
+
+- truth: "Pagination refreshes thumbnails when navigating pages"
+  status: failed
+  reason: "User reported: buttons appear, page numbers change on click, but placeholders do not change or refresh on click"
+  severity: major
+  test: 11
+  root_cause: ""
+  artifacts: []
+  missing: []
+  debug_session: ""
+
+- truth: "HuggingFace dataset auto-registers after download completes"
+  status: failed
+  reason: "User reported: after downloading, 'sidecar inspect failed' error in sidebar, dataset not added"
+  severity: major
+  test: 14
+  root_cause: ""
+  artifacts: []
+  missing: []
+  debug_session: ""
