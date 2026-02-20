@@ -3,6 +3,7 @@ import { open } from '@tauri-apps/plugin-dialog';
 import { Dataset } from '../../lib/datasets';
 import { useDatasetDrop } from '../../hooks/useDatasetDrop';
 import { DatasetList } from './DatasetList';
+import { HubDatasetSearchModal } from './HubDatasetSearchModal';
 
 interface DatasetRegistryPanelProps {
   datasets: Dataset[];
@@ -23,6 +24,7 @@ export function DatasetRegistryPanel({
 }: DatasetRegistryPanelProps) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [hubModalOpen, setHubModalOpen] = useState(false);
 
   // Handle folders dropped onto the panel
   const handleFoldersDropped = useCallback(
@@ -66,6 +68,18 @@ export function DatasetRegistryPanel({
     }
   }
 
+  // Called when HuggingFace Hub dataset download completes
+  const handleHubDownloadComplete = useCallback(
+    async (rootPath: string, repoId: string) => {
+      try {
+        await onLoadDatasetFolder(rootPath, repoId);
+      } catch (err) {
+        setLoadError(err instanceof Error ? err.message : String(err));
+      }
+    },
+    [onLoadDatasetFolder],
+  );
+
   const isEmpty = !loading && datasets.length === 0;
 
   return (
@@ -90,6 +104,20 @@ export function DatasetRegistryPanel({
           Dataset Registry
         </span>
         <div className="flex items-center gap-1.5">
+          {/* HuggingFace Hub button */}
+          <button
+            onClick={() => setHubModalOpen(true)}
+            disabled={isLoading}
+            className="flex items-center gap-1 px-2 py-1 text-xs bg-orange-700 hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded transition-colors"
+            title="Search HuggingFace Datasets Hub"
+          >
+            {/* Cloud download icon */}
+            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
+            </svg>
+            HuggingFace
+          </button>
+
           {/* Load local dataset button */}
           <button
             onClick={handleLoadButtonClick}
@@ -177,6 +205,13 @@ export function DatasetRegistryPanel({
           onRemove={onRemoveDataset}
         />
       )}
+
+      {/* HuggingFace Hub search modal */}
+      <HubDatasetSearchModal
+        isOpen={hubModalOpen}
+        onClose={() => setHubModalOpen(false)}
+        onDownloadComplete={handleHubDownloadComplete}
+      />
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { SIDECAR_URL } from '../lib/sidecar';
 // Types
 // ---------------------------------------------------------------------------
 
-export type DownloadStatus = 'idle' | 'downloading' | 'complete' | 'error';
+export type DownloadStatus = 'idle' | 'downloading' | 'processing' | 'complete' | 'error';
 
 interface DownloadProgressState {
   progress: number;
@@ -14,9 +14,26 @@ interface DownloadProgressState {
   status: DownloadStatus;
   error: string | null;
   downloadedPath: string | null;
+  /** For dataset downloads — the detected annotation format (e.g. "coco", "imagenet") */
+  detectedFormat: string | null;
 }
 
 interface UseDownloadProgressReturn extends DownloadProgressState {}
+
+/** Options for customizing the SSE stream connection. */
+export interface UseDownloadProgressOptions {
+  /**
+   * Custom SSE stream URL builder.
+   * If not provided, defaults to the model hub stream: /hub/download/{jobId}/stream
+   */
+  streamUrlBuilder?: (jobId: string) => string;
+  /**
+   * Key to use for the completed file/directory path in the SSE complete event data.
+   * Model downloads use "path"; dataset downloads use "root_path".
+   * Defaults to "path".
+   */
+  completePathKey?: string;
+}
 
 // ---------------------------------------------------------------------------
 // Hook
@@ -25,12 +42,22 @@ interface UseDownloadProgressReturn extends DownloadProgressState {}
 /**
  * Connects to the SSE download progress stream for a given job_id.
  *
- * Opens an EventSource to GET /hub/download/{jobId}/stream.
+ * Supports both model downloads (/hub/download/{jobId}/stream) and dataset
+ * downloads (/hub/datasets/download/{jobId}/stream) via the options parameter.
+ *
  * Automatically closes the connection on complete/error or unmount.
  *
  * Follows the same EventSource pattern as useSidecarHealth.
  */
-export function useDownloadProgress(jobId: string | null): UseDownloadProgressReturn {
+export function useDownloadProgress(
+  jobId: string | null,
+  options: UseDownloadProgressOptions = {},
+): UseDownloadProgressReturn {
+  const {
+    streamUrlBuilder = (id: string) => `${SIDECAR_URL}/hub/download/${id}/stream`,
+    completePathKey = 'path',
+  } = options;
+
   const [state, setState] = useState<DownloadProgressState>({
     progress: 0,
     downloadedBytes: 0,
@@ -38,6 +65,7 @@ export function useDownloadProgress(jobId: string | null): UseDownloadProgressRe
     status: 'idle',
     error: null,
     downloadedPath: null,
+    detectedFormat: null,
   });
 
   const esRef = useRef<EventSource | null>(null);
@@ -55,6 +83,7 @@ export function useDownloadProgress(jobId: string | null): UseDownloadProgressRe
         status: 'idle',
         error: null,
         downloadedPath: null,
+        detectedFormat: null,
       });
       return;
     }
@@ -62,25 +91,29 @@ export function useDownloadProgress(jobId: string | null): UseDownloadProgressRe
     // Mark as downloading immediately
     setState((prev) => ({ ...prev, status: 'downloading' }));
 
-    const url = `${SIDECAR_URL}/hub/download/${jobId}/stream`;
+    const url = streamUrlBuilder(jobId);
     const es = new EventSource(url);
     esRef.current = es;
 
-    // Progress events
+    // Progress events — handles both model (downloaded_bytes/total_bytes) and
+    // dataset (status/message/progress) event shapes
     es.addEventListener('progress', (event: MessageEvent) => {
       if (!isMountedRef.current) return;
       try {
         const data = JSON.parse(event.data) as {
-          progress: number;
-          downloaded_bytes: number;
-          total_bytes: number;
+          progress?: number;
+          downloaded_bytes?: number;
+          total_bytes?: number;
+          status?: string;
+          message?: string;
         };
+        const newStatus = data.status === 'processing' ? 'processing' : 'downloading';
         setState((prev) => ({
           ...prev,
-          status: 'downloading',
-          progress: data.progress,
-          downloadedBytes: data.downloaded_bytes,
-          totalBytes: data.total_bytes,
+          status: newStatus,
+          progress: data.progress ?? prev.progress,
+          downloadedBytes: data.downloaded_bytes ?? prev.downloadedBytes,
+          totalBytes: data.total_bytes ?? prev.totalBytes,
         }));
       } catch {
         // Ignore parse errors
@@ -91,12 +124,15 @@ export function useDownloadProgress(jobId: string | null): UseDownloadProgressRe
     es.addEventListener('complete', (event: MessageEvent) => {
       if (!isMountedRef.current) return;
       try {
-        const data = JSON.parse(event.data) as { path: string };
+        const data = JSON.parse(event.data) as Record<string, unknown>;
+        const downloadedPath = (data[completePathKey] as string) ?? null;
+        const detectedFormat = (data['detected_format'] as string) ?? null;
         setState((prev) => ({
           ...prev,
           status: 'complete',
           progress: 100,
-          downloadedPath: data.path,
+          downloadedPath,
+          detectedFormat,
           error: null,
         }));
       } catch {
@@ -109,11 +145,11 @@ export function useDownloadProgress(jobId: string | null): UseDownloadProgressRe
     es.addEventListener('error', (event: MessageEvent) => {
       if (!isMountedRef.current) return;
       try {
-        const data = JSON.parse(event.data) as { message: string };
+        const data = JSON.parse(event.data) as { message?: string; error?: string };
         setState((prev) => ({
           ...prev,
           status: 'error',
-          error: data.message,
+          error: data.message ?? data.error ?? 'Download failed',
         }));
       } catch {
         setState((prev) => ({
@@ -143,7 +179,7 @@ export function useDownloadProgress(jobId: string | null): UseDownloadProgressRe
         esRef.current = null;
       }
     };
-  }, [jobId]);
+  }, [jobId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return state;
 }
