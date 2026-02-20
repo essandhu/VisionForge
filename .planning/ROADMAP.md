@@ -21,7 +21,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation** - Tauri shell, Python sidecar lifecycle, streaming IPC protocol, and SQLite schema (completed 2026-02-19)
 - [x] **Phase 2: Model Registry** - Load PyTorch, ONNX, SafeTensors, and HuggingFace Hub models with metadata inspection (UAT gap closure in progress) (completed 2026-02-19)
-- [x] **Phase 3: Dataset Registry** - Load COCO, VOC, ImageNet, and HuggingFace Datasets with browse-before-run preview (completed 2026-02-20)
+- [x] **Phase 3: Dataset Registry** - Load COCO, VOC, ImageNet, and HuggingFace Datasets with browse-before-run preview (UAT gap closure in progress) (completed 2026-02-20)
 - [ ] **Phase 4: Benchmark Execution** - Run inference with progress/cancellation, compute standard metrics, view confusion matrix
 - [ ] **Phase 5: Results and Error Analysis** - Worst predictions, sample-level inspection, per-class breakdown, and export
 - [ ] **Phase 6: Comparison** - Model-vs-model and run-vs-run side-by-side comparison with dataset variation support
@@ -87,13 +87,14 @@ annotations before committing to a full evaluation run.
   3. User can load an ImageNet-style folder-structure dataset and see class names and image counts
   4. User can search and load a dataset from HuggingFace Datasets with a progress indicator
   5. User can browse dataset thumbnails with ground truth annotation overlays before running any evaluation
-**Plans:** 4/4 plans complete
+**Plans:** 5 plans
 
 Plans:
 - [x] 03-01-PLAN.md -- Python dataset inspector (COCO/VOC/ImageNet), sidecar API, SQLite datasets table, Rust Tauri commands
-- [ ] 03-02-PLAN.md -- Dataset registry UI with tabbed sidebar, dataset cards, folder picker + drag-drop loading
-- [ ] 03-03-PLAN.md -- Dataset browser with thumbnail grid, Canvas annotation overlays, class filtering, pagination
-- [ ] 03-04-PLAN.md -- HuggingFace Datasets Hub search, download with SSE progress, auto-registration
+- [x] 03-02-PLAN.md -- Dataset registry UI with tabbed sidebar, dataset cards, folder picker + drag-drop loading
+- [x] 03-03-PLAN.md -- Dataset browser with thumbnail grid, Canvas annotation overlays, class filtering, pagination
+- [x] 03-04-PLAN.md -- HuggingFace Datasets Hub search, download with SSE progress, auto-registration
+- [ ] 03-05-PLAN.md -- Gap closure: fix dataset ID mismatch (samples not loading) and HF download EventSource error handling
 
 ### Phase 4: Benchmark Execution
 **Goal**: Users can run a complete inference evaluation on a loaded model and dataset,
@@ -192,7 +193,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9
 |-------|----------------|--------|-----------|
 | 1. Foundation | 7/7 | Complete   | 2026-02-19 |
 | 2. Model Registry | 7/7 | Complete   | 2026-02-19 |
-| 3. Dataset Registry | 4/4 | Complete    | 2026-02-20 |
+| 3. Dataset Registry | 4/5 | Gap closure | 2026-02-20 |
 | 4. Benchmark Execution | 0/TBD | Not started | - |
 | 5. Results and Error Analysis | 0/TBD | Not started | - |
 | 6. Comparison | 0/TBD | Not started | - |
