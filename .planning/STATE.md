@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-18)
 
 **Core value:** Engineers can load any vision model, run it against any dataset, and immediately see where it succeeds, where it fails, why it fails, and how it performs operationally — all in one beautiful, local tool.
-**Current focus:** Phase 3 (Dataset Registry) — Plan 02 complete
+**Current focus:** Phase 3 (Dataset Registry) — Plan 03 complete
 
 ## Current Position
 
 Phase: 3 of 9 (Dataset Registry)
-Plan: 2 of 4 in current phase (complete)
-Status: Phase 03-02 complete — Dataset Registry frontend (TypeScript types + hooks + tabbed sidebar + DatasetRegistryPanel + DatasetCard)
-Last activity: 2026-02-19 — Plan 03-02 complete: Dataset interface, Tauri invoke wrappers, useDatasetRegistry, useDatasetDrop (cancelled flag), tabbed Models/Datasets sidebar, DatasetCard/List/Panel
+Plan: 3 of 4 in current phase (complete)
+Status: Phase 03-03 complete — Dataset browse experience (ThumbnailCanvas Canvas 2D overlays + DatasetBrowser thumbnail grid + AnnotationToggles + DatasetDetail panel)
+Last activity: 2026-02-19 — Plan 03-03 complete: ThumbnailCanvas (bbox/mask/keypoint Canvas 2D), AnnotationToggles, DatasetBrowser (lazy grid, pagination, class chips), DatasetDetail (metadata + embedded browser), App.tsx wired
 
-Progress: [████████░░] 40%
+Progress: [████████░░] 42%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 11
+- Total plans completed: 12
 - Average duration: 2.6 min
-- Total execution time: 0.44 hours
+- Total execution time: 0.49 hours
 
 **By Phase:**
 
@@ -29,10 +29,10 @@ Progress: [████████░░] 40%
 |-------|-------|-------|----------|
 | 01-foundation | 7/7 | 18 min | 2.6 min |
 | 02-model-registry | 6/6 | 21 min | 3.5 min |
-| 03-dataset-registry | 2/4 | 7 min | 3.5 min |
+| 03-dataset-registry | 3/4 | 10 min | 3.3 min |
 
 **Recent Trend:**
-- Last 5 plans: 03-02 (3 min), 03-01 (4 min), 02-06 (3 min), 02-05 (1 min), 02-04 (6 min)
+- Last 5 plans: 03-03 (3 min), 03-02 (3 min), 03-01 (4 min), 02-06 (3 min), 02-05 (1 min)
 - Trend: Stable
 
 *Updated after each plan completion*
@@ -101,6 +101,9 @@ Recent decisions affecting current work:
 - [03-01]: datasets>=2.0.0 added to requirements.txt now for HuggingFace Plan 04 cold-start avoidance
 - [03-01]: derive_display_name for datasets uses last directory component (not file stem like models) — datasets are folders
 - [Phase 03-02]: Tab bar uses border-b-2 border-blue-500 for active tab at h-9 height; dataset format badges use purple/teal/amber distinct from model colors; useDatasetDrop applies cancelled flag pattern (Decision 02-06)
+- [03-03]: Canvas painter's order draws masks then bboxes then keypoints — masks as background, boxes mid, keypoints on top — maximizes readability for overlapping annotations
+- [03-03]: loading=lazy on img plus 50-sample page size — two-layer lazy strategy prevents request storms for large datasets
+- [03-03]: Deterministic per-class color via djb2 hash mod 20-color palette — shared pure function between DatasetBrowser and DatasetDetail ensures chip strip and class breakdown dots match thumbnail overlays without prop threading
 
 ### Pending Todos
 
@@ -117,5 +120,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Completed 03-02-PLAN.md (dataset registry frontend: types + hooks + tabbed sidebar + DatasetRegistryPanel)
-Resume file: .planning/phases/03-dataset-registry/03-03-PLAN.md
+Stopped at: Completed 03-03-PLAN.md (dataset browse experience: ThumbnailCanvas + DatasetBrowser + AnnotationToggles + DatasetDetail + App.tsx wiring)
+Resume file: .planning/phases/03-dataset-registry/03-04-PLAN.md
