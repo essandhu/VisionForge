@@ -1,0 +1,182 @@
+import { useState, useCallback } from 'react';
+import { open } from '@tauri-apps/plugin-dialog';
+import { Dataset } from '../../lib/datasets';
+import { useDatasetDrop } from '../../hooks/useDatasetDrop';
+import { DatasetList } from './DatasetList';
+
+interface DatasetRegistryPanelProps {
+  datasets: Dataset[];
+  loading: boolean;
+  selectedDatasetId: string | null;
+  onSelectDataset: (id: string | null) => void;
+  onLoadDatasetFolder: (rootPath: string, hubRepoId?: string) => Promise<void>;
+  onRemoveDataset: (id: string) => Promise<void>;
+}
+
+export function DatasetRegistryPanel({
+  datasets,
+  loading,
+  selectedDatasetId,
+  onSelectDataset,
+  onLoadDatasetFolder,
+  onRemoveDataset,
+}: DatasetRegistryPanelProps) {
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+
+  // Handle folders dropped onto the panel
+  const handleFoldersDropped = useCallback(
+    async (paths: string[]) => {
+      setLoadError(null);
+      for (const path of paths) {
+        try {
+          setIsLoading(true);
+          await onLoadDatasetFolder(path);
+        } catch (err) {
+          setLoadError(err instanceof Error ? err.message : String(err));
+        } finally {
+          setIsLoading(false);
+        }
+      }
+    },
+    [onLoadDatasetFolder],
+  );
+
+  const { panelRef, isDragOver } = useDatasetDrop(handleFoldersDropped);
+
+  async function handleLoadButtonClick() {
+    setLoadError(null);
+    try {
+      const selected = await open({
+        directory: true,
+        multiple: false,
+        title: 'Select dataset folder',
+      });
+      if (!selected) return; // user cancelled
+
+      const folderPath = typeof selected === 'string' ? selected : null;
+      if (!folderPath) return;
+
+      setIsLoading(true);
+      await onLoadDatasetFolder(folderPath);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  const isEmpty = !loading && datasets.length === 0;
+
+  return (
+    <div
+      ref={panelRef}
+      className={`relative flex flex-col h-full bg-gray-900 border-r border-gray-800 transition-colors ${
+        isDragOver ? 'border-blue-500 bg-gray-800/80' : ''
+      }`}
+    >
+      {/* Drag-over overlay */}
+      {isDragOver && (
+        <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
+          <div className="border-2 border-dashed border-blue-400 rounded-xl px-6 py-4 bg-gray-900/80 backdrop-blur-sm">
+            <p className="text-blue-300 text-sm font-medium text-center">Drop dataset folder here</p>
+          </div>
+        </div>
+      )}
+
+      {/* Toolbar */}
+      <div className="flex items-center justify-between px-3 py-2.5 border-b border-gray-800 flex-shrink-0">
+        <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+          Dataset Registry
+        </span>
+        <div className="flex items-center gap-1.5">
+          {/* Load local dataset button */}
+          <button
+            onClick={handleLoadButtonClick}
+            disabled={isLoading}
+            className="flex items-center gap-1 px-2 py-1 text-xs bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded transition-colors"
+            title="Load dataset folder"
+          >
+            {isLoading ? (
+              <svg className="w-3 h-3 animate-spin" viewBox="0 0 24 24" fill="none">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4l3-3-3-3v4a8 8 0 00-8 8h4z" />
+              </svg>
+            ) : (
+              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+              </svg>
+            )}
+            Load Dataset
+          </button>
+        </div>
+      </div>
+
+      {/* Inline error message */}
+      {loadError && (
+        <div className="mx-2 mt-2 flex items-start gap-2 bg-red-950/40 border border-red-800/50 rounded-lg px-3 py-2 flex-shrink-0">
+          <svg className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+          </svg>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs text-red-400 break-words">{loadError}</p>
+          </div>
+          <button
+            onClick={() => setLoadError(null)}
+            className="flex-shrink-0 text-red-500 hover:text-red-300 transition-colors"
+          >
+            <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+            </svg>
+          </button>
+        </div>
+      )}
+
+      {/* Dataset list or empty state */}
+      {loading ? (
+        <div className="flex-1 flex items-center justify-center">
+          <svg className="w-5 h-5 animate-spin text-gray-500" viewBox="0 0 24 24" fill="none">
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4l3-3-3-3v4a8 8 0 00-8 8h4z" />
+          </svg>
+        </div>
+      ) : isEmpty ? (
+        <div className="flex-1 flex flex-col items-center justify-center gap-3 px-4 text-center">
+          <svg
+            className="w-10 h-10 text-gray-700"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={1.5}
+              d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7M4 7c0-2 1-3 3-3h10c2 0 3 1 3 3M4 7h16M9 3v4M15 3v4"
+            />
+          </svg>
+          <div>
+            <p className="text-sm text-gray-400 font-medium">No datasets loaded</p>
+            <p className="text-xs text-gray-600 mt-1">
+              Click Load Dataset or drop a dataset folder here
+            </p>
+          </div>
+          <button
+            onClick={handleLoadButtonClick}
+            disabled={isLoading}
+            className="mt-1 px-3 py-1.5 text-xs bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white rounded transition-colors"
+          >
+            Load a dataset to get started
+          </button>
+        </div>
+      ) : (
+        <DatasetList
+          datasets={datasets}
+          selectedDatasetId={selectedDatasetId}
+          onSelect={onSelectDataset}
+          onRemove={onRemoveDataset}
+        />
+      )}
+    </div>
+  );
+}
