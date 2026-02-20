@@ -123,7 +123,15 @@ pub async fn load_dataset(
     let class_names_str = class_names_json.to_string();
 
     // ── Build dataset record ────────────────────────────────────────────────
-    let id = generate_id();
+    // Use the sidecar's own dataset_id (UUID) as the SQLite record ID so that
+    // when the frontend calls GET /datasets/{id}/samples the sidecar cache
+    // lookup succeeds. Falls back to generate_id() defensively, but in
+    // practice the sidecar always returns dataset_id.
+    let id = metadata
+        .get("dataset_id")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string())
+        .unwrap_or_else(generate_id);
     let display_name = derive_display_name(&root_path);
     let metadata_json = metadata.to_string();
     let source = if hub_repo_id.is_some() { "huggingface" } else { "local" };
