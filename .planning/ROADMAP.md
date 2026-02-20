@@ -192,7 +192,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9
 |-------|----------------|--------|-----------|
 | 1. Foundation | 7/7 | Complete   | 2026-02-19 |
 | 2. Model Registry | 7/7 | Complete   | 2026-02-19 |
-| 3. Dataset Registry | 4/4 | Complete   | 2026-02-20 |
+| 3. Dataset Registry | 4/4 | Complete    | 2026-02-20 |
 | 4. Benchmark Execution | 0/TBD | Not started | - |
 | 5. Results and Error Analysis | 0/TBD | Not started | - |
 | 6. Comparison | 0/TBD | Not started | - |
