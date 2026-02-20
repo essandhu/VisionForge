@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-18)
 
 **Core value:** Engineers can load any vision model, run it against any dataset, and immediately see where it succeeds, where it fails, why it fails, and how it performs operationally — all in one beautiful, local tool.
-**Current focus:** Phase 3 (Dataset Registry) — Plan 03 complete
+**Current focus:** Phase 3 (Dataset Registry) — COMPLETE, moving to Phase 4
 
 ## Current Position
 
 Phase: 3 of 9 (Dataset Registry)
-Plan: 3 of 4 in current phase (complete)
-Status: Phase 03-03 complete — Dataset browse experience (ThumbnailCanvas Canvas 2D overlays + DatasetBrowser thumbnail grid + AnnotationToggles + DatasetDetail panel)
-Last activity: 2026-02-19 — Plan 03-03 complete: ThumbnailCanvas (bbox/mask/keypoint Canvas 2D), AnnotationToggles, DatasetBrowser (lazy grid, pagination, class chips), DatasetDetail (metadata + embedded browser), App.tsx wired
+Plan: 4 of 4 in current phase (complete — phase done)
+Status: Phase 03-04 complete — HuggingFace Datasets Hub integration (search, info, background download, SSE progress, auto-registration)
+Last activity: 2026-02-20 — Plan 03-04 complete: hub_datasets.py sidecar router, useHubDatasetSearch hook, HubDatasetSearchModal (split selector, format badge, SSE progress), DatasetRegistryPanel HuggingFace button
 
-Progress: [████████░░] 42%
+Progress: [████████░░] 44%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 12
-- Average duration: 2.6 min
-- Total execution time: 0.49 hours
+- Total plans completed: 13
+- Average duration: 2.7 min
+- Total execution time: 0.57 hours
 
 **By Phase:**
 
@@ -29,10 +29,10 @@ Progress: [████████░░] 42%
 |-------|-------|-------|----------|
 | 01-foundation | 7/7 | 18 min | 2.6 min |
 | 02-model-registry | 6/6 | 21 min | 3.5 min |
-| 03-dataset-registry | 3/4 | 10 min | 3.3 min |
+| 03-dataset-registry | 4/4 | 15 min | 3.8 min |
 
 **Recent Trend:**
-- Last 5 plans: 03-03 (3 min), 03-02 (3 min), 03-01 (4 min), 02-06 (3 min), 02-05 (1 min)
+- Last 5 plans: 03-04 (5 min), 03-03 (3 min), 03-02 (3 min), 03-01 (4 min), 02-06 (3 min)
 - Trend: Stable
 
 *Updated after each plan completion*
@@ -104,6 +104,10 @@ Recent decisions affecting current work:
 - [03-03]: Canvas painter's order draws masks then bboxes then keypoints — masks as background, boxes mid, keypoints on top — maximizes readability for overlapping annotations
 - [03-03]: loading=lazy on img plus 50-sample page size — two-layer lazy strategy prevents request storms for large datasets
 - [03-03]: Deterministic per-class color via djb2 hash mod 20-color palette — shared pure function between DatasetBrowser and DatasetDetail ensures chip strip and class breakdown dots match thumbnail overlays without prop threading
+- [03-04]: useDownloadProgress extended with streamUrlBuilder/completePathKey options — backward-compatible options object allows reuse for both model (/hub/download/) and dataset (/hub/datasets/download/) SSE streams without duplication
+- [03-04]: load_dataset() runs in daemon threading.Thread (not async) — synchronous requests internally block event loop; mirrors 02-04 hf_hub_download decision
+- [03-04]: HfApi.list_datasets() uses keyword args — no deprecated DatasetFilter class, consistent with 02-04 list_models() decision
+- [03-04]: load_dataset_builder() for dataset info without downloading — fallback to get_dataset_split_names() when builder fails; graceful degradation for gated/trust_remote_code datasets
 
 ### Pending Todos
 
@@ -119,6 +123,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-02-19
-Stopped at: Completed 03-03-PLAN.md (dataset browse experience: ThumbnailCanvas + DatasetBrowser + AnnotationToggles + DatasetDetail + App.tsx wiring)
-Resume file: .planning/phases/03-dataset-registry/03-04-PLAN.md
+Last session: 2026-02-20
+Stopped at: Completed 03-04-PLAN.md (HF Datasets Hub integration: hub_datasets.py sidecar + useHubDatasetSearch + HubDatasetSearchModal + DatasetRegistryPanel HF button)
+Resume file: .planning/phases/04-inference-runner/ (Phase 3 complete, begin Phase 4)
