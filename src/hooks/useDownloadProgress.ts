@@ -141,35 +141,51 @@ export function useDownloadProgress(
       es.close();
     });
 
-    // Error event (SSE message with event type "error")
-    es.addEventListener('error', (event: MessageEvent) => {
+    let retryCount = 0;
+
+    // Server-sent error events (download actually failed on backend).
+    // Connection-level errors also fire this event but have no .data property —
+    // guard on typeof before parsing so we never call es.close() on transient
+    // network hiccups that EventSource would otherwise auto-recover from.
+    es.addEventListener('error', (event: Event) => {
       if (!isMountedRef.current) return;
-      try {
-        const data = JSON.parse(event.data) as { message?: string; error?: string };
-        setState((prev) => ({
-          ...prev,
-          status: 'error',
-          error: data.message ?? data.error ?? 'Download failed',
-        }));
-      } catch {
-        setState((prev) => ({
-          ...prev,
-          status: 'error',
-          error: 'Download failed',
-        }));
+      const me = event as MessageEvent;
+      if (typeof me.data === 'string') {
+        // Server-sent error event — the download actually failed on the backend
+        try {
+          const data = JSON.parse(me.data) as { message?: string; error?: string };
+          setState((prev) => ({
+            ...prev,
+            status: 'error',
+            error: data.message ?? data.error ?? 'Download failed',
+          }));
+        } catch {
+          setState((prev) => ({
+            ...prev,
+            status: 'error',
+            error: 'Download failed',
+          }));
+        }
+        es.close();
       }
-      es.close();
+      // Connection-level errors have no .data — let EventSource auto-reconnect
     });
 
-    // EventSource connection error (network level)
+    // Connection-level error handler with retry limit.
+    // EventSource auto-reconnects on transient failures; we only give up after
+    // 3 consecutive failures to avoid permanently hanging in a reconnect loop.
     es.onerror = () => {
       if (!isMountedRef.current) return;
-      setState((prev) => ({
-        ...prev,
-        status: 'error',
-        error: 'Connection to download stream lost',
-      }));
-      es.close();
+      retryCount++;
+      if (retryCount > 3) {
+        setState((prev) => ({
+          ...prev,
+          status: 'error',
+          error: 'Connection to download stream lost',
+        }));
+        es.close();
+      }
+      // Otherwise: EventSource will auto-reconnect
     };
 
     return () => {
