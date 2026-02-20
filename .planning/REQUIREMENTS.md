@@ -24,9 +24,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Dataset Management
 
-- [ ] **DATA-01**: User can load COCO-format datasets (JSON annotations + images)
-- [ ] **DATA-02**: User can load VOC-format datasets (XML annotations + images)
-- [ ] **DATA-03**: User can load ImageNet-style folder structure datasets
+- [x] **DATA-01**: User can load COCO-format datasets (JSON annotations + images)
+- [x] **DATA-02**: User can load VOC-format datasets (XML annotations + images)
+- [x] **DATA-03**: User can load ImageNet-style folder structure datasets
 - [ ] **DATA-04**: User can load datasets from HuggingFace Datasets library
 - [ ] **DATA-05**: User can browse dataset samples with thumbnails before running evaluation
 
@@ -119,9 +119,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | MODL-03 | Phase 2 | Complete |
 | MODL-04 | Phase 2 | Complete |
 | MODL-05 | Phase 2 | Complete |
-| DATA-01 | Phase 3 | Pending |
-| DATA-02 | Phase 3 | Pending |
-| DATA-03 | Phase 3 | Pending |
+| DATA-01 | Phase 3 | Complete |
+| DATA-02 | Phase 3 | Complete |
+| DATA-03 | Phase 3 | Complete |
 | DATA-04 | Phase 3 | Pending |
 | DATA-05 | Phase 3 | Pending |
 | BENCH-01 | Phase 4 | Pending |
@@ -155,4 +155,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-02-18*
-*Last updated: 2026-02-18 after roadmap creation*
+*Last updated: 2026-02-19 after 03-01 execution (DATA-01, DATA-02, DATA-03 complete)*

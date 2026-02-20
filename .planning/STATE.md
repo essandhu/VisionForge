@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-18)
 
 **Core value:** Engineers can load any vision model, run it against any dataset, and immediately see where it succeeds, where it fails, why it fails, and how it performs operationally — all in one beautiful, local tool.
-**Current focus:** Phase 2 gap closure complete — advancing to Phase 3 (Dataset Manager)
+**Current focus:** Phase 3 (Dataset Registry) — Plan 01 complete
 
 ## Current Position
 
-Phase: 2 of 9 (Model Registry) — COMPLETE
-Plan: 6 of 6 in current phase (complete)
-Status: Phase 02 fully complete — tag persistence SQL bind fix + drag-drop StrictMode race fixed; ready for Phase 03 Dataset Manager
-Last activity: 2026-02-19 — Plan 02-06 complete: tag persistence SQL bind mismatch fix + drag-drop cancelled-flag deduplication
+Phase: 3 of 9 (Dataset Registry)
+Plan: 1 of 4 in current phase (complete)
+Status: Phase 03-01 complete — COCO/VOC/ImageNet backend (sidecar inspector + FastAPI router + SQLite migration + Rust Tauri commands)
+Last activity: 2026-02-19 — Plan 03-01 complete: dataset inspector service, FastAPI datasets router, SQLite migration, Rust load/list/delete commands
 
-Progress: [██████░░░░] 34%
+Progress: [███████░░░] 37%
 
 ## Performance Metrics
 
@@ -29,9 +29,10 @@ Progress: [██████░░░░] 34%
 |-------|-------|-------|----------|
 | 01-foundation | 7/7 | 18 min | 2.6 min |
 | 02-model-registry | 6/6 | 21 min | 3.5 min |
+| 03-dataset-registry | 1/4 | 4 min | 4.0 min |
 
 **Recent Trend:**
-- Last 5 plans: 02-06 (3 min), 02-05 (1 min), 02-04 (6 min), 02-03 (3 min), 02-02 (4 min)
+- Last 5 plans: 03-01 (4 min), 02-06 (3 min), 02-05 (1 min), 02-04 (6 min), 02-03 (3 min)
 - Trend: Stable
 
 *Updated after each plan completion*
@@ -94,6 +95,11 @@ Recent decisions affecting current work:
 - [02-06]: Dynamic bind_idx counter over hardcoded ?2/?3 in update_model: SQL positional parameters must match sequential .bind() order; when display_name is None tags was binding to position 2 but SQL expected ?3
 - [02-06]: Cancelled flag over unlisten?.() optional chaining in useModelDrop: cleanup may run before await resolves in StrictMode; optional chaining on undefined is a no-op so first listener leaks
 - [02-06]: Re-throw after rollback in updateModelEntry: caller (ModelDetail.tsx) needs to know backend failed to revert own local tag state
+- [03-01]: Pure Python stdlib (json, xml.etree.ElementTree) for COCO/VOC parsing — no pycocotools required for polygon annotations
+- [03-01]: detect_format checks COCO before VOC before ImageNet — order matters because some COCO datasets also have image subdirs
+- [03-01]: COCO internal indexes (_categories_map, _ann_by_image) stored in cache with _ prefix to exclude from API responses
+- [03-01]: datasets>=2.0.0 added to requirements.txt now for HuggingFace Plan 04 cold-start avoidance
+- [03-01]: derive_display_name for datasets uses last directory component (not file stem like models) — datasets are folders
 
 ### Pending Todos
 
@@ -110,5 +116,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Phase 3 context gathered
-Resume file: .planning/phases/03-dataset-registry/03-CONTEXT.md
+Stopped at: Completed 03-01-PLAN.md (dataset backend: inspector + FastAPI router + SQLite + Rust commands)
+Resume file: .planning/phases/03-dataset-registry/03-02-PLAN.md
