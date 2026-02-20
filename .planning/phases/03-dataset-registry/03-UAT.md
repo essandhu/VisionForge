@@ -1,9 +1,9 @@
 ---
-status: complete
+status: diagnosed
 phase: 03-dataset-registry
 source: [03-01-SUMMARY.md, 03-02-SUMMARY.md, 03-03-SUMMARY.md, 03-04-SUMMARY.md]
 started: 2026-02-20T00:20:00Z
-updated: 2026-02-20T00:35:00Z
+updated: 2026-02-20T00:45:00Z
 ---
 
 ## Current Test
@@ -92,27 +92,43 @@ skipped: 3
   reason: "User reported: samples flicker then show 'no samples found', even though the page count seems accurate based on total sample count"
   severity: major
   test: 7
-  root_cause: ""
-  artifacts: []
-  missing: []
-  debug_session: ""
+  root_cause: "ID mismatch: sidecar POST /datasets/inspect generates UUID and caches under it, but Rust load_dataset generates its own hex ID for SQLite. Frontend sends SQLite hex ID to sidecar GET /datasets/{id}/samples, which fails cache lookup (keyed by UUID), returning 422. Error is swallowed by catch block."
+  artifacts:
+    - path: "src-tauri/src/datasets.rs"
+      issue: "Line 126: generate_id() creates new ID instead of using sidecar's dataset_id from inspect response"
+    - path: "sidecar/routers/datasets.py"
+      issue: "Line 63: uuid.uuid4() generates cache key that never matches frontend's ID"
+    - path: "src/components/DatasetRegistry/DatasetBrowser.tsx"
+      issue: "Line 186: catch block swallows 422 error, sets samples to empty array"
+  missing:
+    - "Rust load_dataset must extract dataset_id from sidecar inspect response and use it as SQLite record ID"
+  debug_session: ".planning/debug/samples-not-loading.md"
 
 - truth: "Pagination navigates through pages of samples showing thumbnails on each page"
   status: failed
   reason: "User reported: pagination buttons appear and change the active page number on click, but each page still has 'no samples found'"
   severity: major
   test: 11
-  root_cause: ""
-  artifacts: []
-  missing: []
-  debug_session: ""
+  root_cause: "Same root cause as Test 7 — ID mismatch between SQLite record and sidecar cache. Pagination controls work because sampleCount comes from SQLite (correct), but sample fetch fails because dataset_id doesn't match sidecar cache key."
+  artifacts:
+    - path: "src-tauri/src/datasets.rs"
+      issue: "Same as Test 7 — generate_id() vs sidecar UUID"
+  missing:
+    - "Same fix as Test 7 — use sidecar's dataset_id"
+  debug_session: ".planning/debug/samples-not-loading.md"
 
 - truth: "HuggingFace dataset download completes with progress bar and auto-registers in registry"
   status: failed
   reason: "User reported: after clicking download, progress bar and percentage remain locked at 0% until eventually the download fails with error: connection lost"
   severity: major
   test: 14
-  root_cause: ""
-  artifacts: []
-  missing: []
-  debug_session: ""
+  root_cause: "EventSource 'error' event handler in useDownloadProgress.ts catches both server-sent error messages AND connection-level errors. Connection-level errors have no .data property, causing JSON.parse(undefined) to throw, which triggers es.close() — permanently killing the connection on any transient error during SSE handshake. Secondary: CORS allow_origins missing http://127.0.0.1:1420."
+  artifacts:
+    - path: "src/hooks/useDownloadProgress.ts"
+      issue: "Line 145: addEventListener('error') doesn't distinguish connection-level vs server-sent errors; es.close() called on first transient error"
+    - path: "sidecar/main.py"
+      issue: "CORS allow_origins missing http://127.0.0.1:1420 Vite dev server origin"
+  missing:
+    - "Guard error handler: check typeof event.data before JSON.parse; let connection-level errors use onerror with retry counter"
+    - "Add http://127.0.0.1:1420 to CORS allow_origins"
+  debug_session: ".planning/debug/hf-download-stuck.md"
