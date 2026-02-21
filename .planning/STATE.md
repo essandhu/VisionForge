@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-02-18)
 ## Current Position
 
 Phase: 3 of 9 (Dataset Registry)
-Plan: 5 of 5 in current phase (complete — phase done, all UAT gaps closed)
-Status: Phase 03-05 complete — UAT gap closure: dataset ID mismatch fix, EventSource error handler resilience, CORS 127.0.0.1 origin
-Last activity: 2026-02-20 — Plan 03-05 complete: datasets.rs sidecar UUID as record ID, useDownloadProgress.ts EventSource error discrimination, sidecar/main.py CORS 127.0.0.1
+Plan: 6 of 6 in current phase (complete — phase done, all UAT gaps closed)
+Status: Phase 03-06 complete — UAT gap closure: sample index field in list_samples response, has_segmentation/has_keypoints added to VOC and ImageNet parsers
+Last activity: 2026-02-21 — Plan 03-06 complete: sidecar/routers/datasets.py sample index fix, sidecar/services/dataset_inspector.py VOC/ImageNet metadata key consistency
 
 Progress: [████████░░] 44%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 14
+- Total plans completed: 15
 - Average duration: 2.7 min
-- Total execution time: 0.62 hours
+- Total execution time: 0.65 hours
 
 **By Phase:**
 
@@ -29,10 +29,10 @@ Progress: [████████░░] 44%
 |-------|-------|-------|----------|
 | 01-foundation | 7/7 | 18 min | 2.6 min |
 | 02-model-registry | 6/6 | 21 min | 3.5 min |
-| 03-dataset-registry | 5/5 | 18 min | 3.6 min |
+| 03-dataset-registry | 6/6 | 20 min | 3.3 min |
 
 **Recent Trend:**
-- Last 5 plans: 03-05 (3 min), 03-04 (5 min), 03-03 (3 min), 03-02 (3 min), 03-01 (4 min)
+- Last 5 plans: 03-06 (2 min), 03-05 (3 min), 03-04 (5 min), 03-03 (3 min), 03-02 (3 min)
 - Trend: Stable
 
 *Updated after each plan completion*
@@ -112,6 +112,8 @@ Recent decisions affecting current work:
 - [03-05]: EventSource error discrimination via typeof event.data === 'string' — connection-level errors produce plain Event (no .data), server-sent error frames have string .data; check before JSON.parse prevents false es.close() on transient network hiccups
 - [03-05]: retryCount in onerror over immediate close — allows EventSource built-in reconnection for up to 3 transient failures before escalating to error state; preserves browser's auto-reconnect primitive
 - [03-05]: http://127.0.0.1:1420 added to CORS allow_origins — belt-and-suspenders alongside EventSource handler fix; Tauri webview may send 127.0.0.1 origin instead of localhost for EventSource connections
+- [03-06]: Sample index included in list_samples response via public_sample["index"] = idx — idx already computed correctly in all format branches; only the dict inclusion was missing; fixes all thumbnail URL construction (was producing .../undefined/thumbnail)
+- [03-06]: Explicit has_segmentation: False and has_keypoints: False in parse_voc() and parse_imagenet() — avoids relying on JS undefined-to-false coercion; makes metadata schema consistent across all three format parsers
 
 ### Pending Todos
 
@@ -127,6 +129,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-02-20
-Stopped at: Completed 03-05-PLAN.md (UAT gap closure: datasets.rs ID fix, useDownloadProgress EventSource resilience, sidecar CORS 127.0.0.1)
+Last session: 2026-02-21
+Stopped at: Completed 03-06-PLAN.md (UAT gap closure: sample index in list_samples response, has_segmentation/has_keypoints in VOC and ImageNet parsers)
 Resume file: .planning/phases/04-inference-runner/ (Phase 3 fully complete with all UAT gaps closed, begin Phase 4)

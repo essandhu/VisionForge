@@ -87,7 +87,7 @@ annotations before committing to a full evaluation run.
   3. User can load an ImageNet-style folder-structure dataset and see class names and image counts
   4. User can search and load a dataset from HuggingFace Datasets with a progress indicator
   5. User can browse dataset thumbnails with ground truth annotation overlays before running any evaluation
-**Plans:** 7 plans
+**Plans:** 6/7 plans executed
 
 Plans:
 - [x] 03-01-PLAN.md -- Python dataset inspector (COCO/VOC/ImageNet), sidecar API, SQLite datasets table, Rust Tauri commands
@@ -195,7 +195,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9
 |-------|----------------|--------|-----------|
 | 1. Foundation | 7/7 | Complete   | 2026-02-19 |
 | 2. Model Registry | 7/7 | Complete   | 2026-02-19 |
-| 3. Dataset Registry | 5/7 | Gap closure | 2026-02-20 |
+| 3. Dataset Registry | 6/7 | In Progress|  |
 | 4. Benchmark Execution | 0/TBD | Not started | - |
 | 5. Results and Error Analysis | 0/TBD | Not started | - |
 | 6. Comparison | 0/TBD | Not started | - |
