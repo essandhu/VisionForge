@@ -21,17 +21,35 @@ _IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 def detect_format(root_path: str) -> str:
     """Detect dataset annotation format from directory structure.
 
-    Returns one of: "coco", "voc", "imagenet", "unknown".
+    Returns one of: "huggingface", "coco", "voc", "imagenet", "unknown".
 
     Detection order:
-    1. COCO  — find a JSON file with top-level "annotations", "images",
+    1. HuggingFace — find dataset_info.json with "features" and "builder_name"
+                     keys (HF Arrow cache format; must come before COCO since
+                     dataset_info.json would otherwise be parsed as a JSON file).
+    2. COCO  — find a JSON file with top-level "annotations", "images",
                and "categories" keys.
-    2. VOC   — find XML files whose root tag is "annotation" and that
+    3. VOC   — find XML files whose root tag is "annotation" and that
                contain at least one "object" child.
-    3. ImageNet — subdirectories each containing image files
+    4. ImageNet — subdirectories each containing image files
                   (class-per-folder style).
     """
     root = Path(root_path)
+
+    # ── HuggingFace cache detection ──────────────────────────────────────────
+    # Must come BEFORE COCO — dataset_info.json has different keys than COCO JSON
+    for json_file in root.rglob("dataset_info.json"):
+        try:
+            with open(json_file, encoding="utf-8") as f:
+                data = json.load(f)
+            if (
+                isinstance(data, dict)
+                and "features" in data
+                and "builder_name" in data
+            ):
+                return "huggingface"
+        except Exception:
+            pass
 
     # ── COCO detection ──────────────────────────────────────────────────────
     for json_file in root.rglob("*.json"):
@@ -411,6 +429,171 @@ def parse_imagenet(root_path: str) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# HuggingFace parser
+# ---------------------------------------------------------------------------
+
+
+def parse_huggingface(root_path: str) -> dict:
+    """Parse a HuggingFace datasets cache directory.
+
+    Reads dataset_info.json for metadata (features, splits, sample counts).
+    Images are stored as binary blobs in Arrow files — they are NOT individual
+    files on disk. The `datasets` library is used to access sample data.
+
+    Returns:
+        {
+            format, sample_count, class_names, class_counts,
+            has_segmentation, has_keypoints,
+            samples (list of sample dicts with positional indices),
+            _hf_root (internal: root path for Arrow loading)
+        }
+    """
+    root = Path(root_path)
+
+    # Find dataset_info.json
+    info_file = None
+    info_data = None
+    for candidate in root.rglob("dataset_info.json"):
+        try:
+            with open(candidate, encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, dict) and "features" in data:
+                info_file = candidate
+                info_data = data
+                break
+        except Exception:
+            pass
+
+    if info_file is None or info_data is None:
+        raise ValueError(
+            f"No HuggingFace dataset_info.json found in '{root_path}'."
+        )
+
+    # Extract class names from features
+    class_names: list[str] = []
+    features = info_data.get("features", {})
+    # HF ClassLabel features have a "names" list
+    for feat_name, feat_val in features.items():
+        if isinstance(feat_val, dict):
+            names = feat_val.get("names")
+            if isinstance(names, list) and names:
+                class_names = names
+                break
+            # Nested: e.g. features.label.names or features.objects.feature.category.names
+            if "feature" in feat_val:
+                sub = feat_val["feature"]
+                if isinstance(sub, dict):
+                    for sub_key, sub_val in sub.items():
+                        if isinstance(sub_val, dict) and "names" in sub_val:
+                            class_names = sub_val["names"]
+                            break
+
+    # Extract sample count from splits
+    sample_count = 0
+    splits_info = info_data.get("splits", {})
+    if isinstance(splits_info, dict):
+        for split_name, split_data in splits_info.items():
+            if isinstance(split_data, dict):
+                sample_count += split_data.get("num_examples", 0)
+                sample_count += split_data.get("num_bytes", 0) if sample_count == 0 else 0
+            elif isinstance(split_data, (int, float)):
+                sample_count += int(split_data)
+
+    # Build class counts (equal distribution placeholder since we can't scan Arrow without loading)
+    class_counts = {name: 0 for name in class_names}
+
+    # Try to load the actual dataset to get real samples
+    samples: list[dict] = []
+    try:
+        import datasets as hf_datasets
+
+        # Find Arrow files to determine which split to load
+        arrow_files = list(root.rglob("*.arrow"))
+        parquet_files = list(root.rglob("*.parquet"))
+
+        if arrow_files or parquet_files:
+            # Load from disk using the datasets library
+            ds = hf_datasets.load_from_disk(str(info_file.parent))
+
+            # If it's a DatasetDict, pick the first split
+            if hasattr(ds, 'keys'):
+                split_name = list(ds.keys())[0]
+                ds = ds[split_name]
+
+            sample_count = len(ds)
+
+            # Build samples list — store indices for thumbnail serving
+            # Cap at 10000 to avoid memory issues with very large datasets
+            max_samples = min(len(ds), 10000)
+            for i in range(max_samples):
+                sample_dict: dict = {"index": i, "file_name": f"sample_{i}"}
+                # Try to extract class label
+                try:
+                    row = ds[i]
+                    if "label" in row:
+                        label = row["label"]
+                        if isinstance(label, int) and class_names and label < len(class_names):
+                            sample_dict["class_name"] = class_names[label]
+                            class_counts[class_names[label]] = class_counts.get(class_names[label], 0) + 1
+                        elif isinstance(label, str):
+                            sample_dict["class_name"] = label
+                            class_counts[label] = class_counts.get(label, 0) + 1
+                    elif "labels" in row:
+                        labels = row["labels"]
+                        if isinstance(labels, list) and labels:
+                            first_label = labels[0]
+                            if isinstance(first_label, int) and class_names and first_label < len(class_names):
+                                sample_dict["class_name"] = class_names[first_label]
+                except Exception:
+                    pass
+
+                sample_dict["width"] = 0
+                sample_dict["height"] = 0
+                # Store image_path as empty — images served from Arrow via datasets lib
+                sample_dict["image_path"] = ""
+                samples.append(sample_dict)
+
+    except Exception:
+        # Fallback: create placeholder samples from split counts
+        for i in range(min(sample_count, 10000)):
+            samples.append({
+                "index": i,
+                "file_name": f"sample_{i}",
+                "image_path": "",
+                "width": 0,
+                "height": 0,
+            })
+
+    # Check for annotation types in features
+    has_bbox = False
+    has_segmentation = False
+    has_keypoints = False
+    for feat_name, feat_val in features.items():
+        if feat_name in ("objects", "annotations"):
+            if isinstance(feat_val, dict):
+                sub_features = feat_val.get("feature", feat_val)
+                if isinstance(sub_features, dict):
+                    if "bbox" in sub_features or "bboxes" in sub_features:
+                        has_bbox = True
+                    if "segmentation" in sub_features or "mask" in sub_features or "masks" in sub_features:
+                        has_segmentation = True
+                    if "keypoints" in sub_features:
+                        has_keypoints = True
+
+    return {
+        "format": "huggingface",
+        "sample_count": sample_count,
+        "class_names": class_names,
+        "class_counts": class_counts,
+        "has_segmentation": has_segmentation,
+        "has_keypoints": has_keypoints,
+        "samples": samples,
+        "_hf_root": str(root),
+        "_hf_info_dir": str(info_file.parent),
+    }
+
+
+# ---------------------------------------------------------------------------
 # Unified entry point
 # ---------------------------------------------------------------------------
 
@@ -435,11 +618,13 @@ def inspect_dataset(root_path: str) -> dict:
             return parse_voc(root_path)
         elif fmt == "imagenet":
             return parse_imagenet(root_path)
+        elif fmt == "huggingface":
+            return parse_huggingface(root_path)
         else:
             raise ValueError(
                 f"Could not detect a supported dataset format in '{root_path}'. "
                 "Supported formats: COCO (JSON annotations), VOC (XML annotations), "
-                "ImageNet (class-per-folder images)."
+                "ImageNet (class-per-folder images), HuggingFace (Arrow cache)."
             )
     except ValueError:
         raise
