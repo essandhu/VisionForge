@@ -164,6 +164,7 @@ async def list_samples(
         # Build public sample dict (exclude internal fields)
         public_sample = {k: v for k, v in sample.items() if k != "objects"}
         public_sample["annotations"] = ann_info.get("annotations", [])
+        public_sample["index"] = idx
         result_samples.append(public_sample)
 
     return {
