@@ -5,14 +5,14 @@
 See: .planning/PROJECT.md (updated 2026-02-18)
 
 **Core value:** Engineers can load any vision model, run it against any dataset, and immediately see where it succeeds, where it fails, why it fails, and how it performs operationally — all in one beautiful, local tool.
-**Current focus:** Phase 3 (Dataset Registry) — COMPLETE (all UAT gaps closed), moving to Phase 4
+**Current focus:** Phase 3 (Dataset Registry) — COMPLETE (all UAT gaps closed including HF format), moving to Phase 4
 
 ## Current Position
 
 Phase: 3 of 9 (Dataset Registry)
-Plan: 6 of 6 in current phase (complete — phase done, all UAT gaps closed)
-Status: Phase 03-06 complete — UAT gap closure: sample index field in list_samples response, has_segmentation/has_keypoints added to VOC and ImageNet parsers
-Last activity: 2026-02-21 — Plan 03-06 complete: sidecar/routers/datasets.py sample index fix, sidecar/services/dataset_inspector.py VOC/ImageNet metadata key consistency
+Plan: 7 of 7 in current phase (complete — phase done, all UAT gaps closed)
+Status: Phase 03-07 complete — UAT gap closure: HuggingFace Arrow cache format detection and inspection, Arrow-based thumbnail serving
+Last activity: 2026-02-21 — Plan 03-07 complete: sidecar/services/dataset_inspector.py HF format detection + parse_huggingface, sidecar/routers/datasets.py HF thumbnail serving
 
 Progress: [████████░░] 44%
 
@@ -29,10 +29,10 @@ Progress: [████████░░] 44%
 |-------|-------|-------|----------|
 | 01-foundation | 7/7 | 18 min | 2.6 min |
 | 02-model-registry | 6/6 | 21 min | 3.5 min |
-| 03-dataset-registry | 6/6 | 20 min | 3.3 min |
+| 03-dataset-registry | 7/7 | 23 min | 3.3 min |
 
 **Recent Trend:**
-- Last 5 plans: 03-06 (2 min), 03-05 (3 min), 03-04 (5 min), 03-03 (3 min), 03-02 (3 min)
+- Last 5 plans: 03-07 (3 min), 03-06 (2 min), 03-05 (3 min), 03-04 (5 min), 03-03 (3 min)
 - Trend: Stable
 
 *Updated after each plan completion*
@@ -114,6 +114,10 @@ Recent decisions affecting current work:
 - [03-05]: http://127.0.0.1:1420 added to CORS allow_origins — belt-and-suspenders alongside EventSource handler fix; Tauri webview may send 127.0.0.1 origin instead of localhost for EventSource connections
 - [03-06]: Sample index included in list_samples response via public_sample["index"] = idx — idx already computed correctly in all format branches; only the dict inclusion was missing; fixes all thumbnail URL construction (was producing .../undefined/thumbnail)
 - [03-06]: Explicit has_segmentation: False and has_keypoints: False in parse_voc() and parse_imagenet() — avoids relying on JS undefined-to-false coercion; makes metadata schema consistent across all three format parsers
+- [03-07]: HF detection placed before COCO in detect_format() — rglob("*.json") in COCO check would match dataset_info.json; putting HF first is explicit and avoids ambiguity
+- [03-07]: parse_huggingface() uses datasets.load_from_disk(info_file.parent) not root — load_from_disk needs the directory containing dataset_info.json, which may be nested under the repo root
+- [03-07]: Arrow thumbnail loading per-request acceptable — datasets library memory-maps Arrow files so load_from_disk is near-instant; ds[i] reads only the requested row
+- [03-07]: _hf_info_dir stored as internal field (underscore prefix) — same convention as _categories_map and _ann_by_image, excluded from public API responses
 
 ### Pending Todos
 
@@ -130,5 +134,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-21
-Stopped at: Completed 03-06-PLAN.md (UAT gap closure: sample index in list_samples response, has_segmentation/has_keypoints in VOC and ImageNet parsers)
-Resume file: .planning/phases/04-inference-runner/ (Phase 3 fully complete with all UAT gaps closed, begin Phase 4)
+Stopped at: Completed 03-07-PLAN.md (UAT gap closure: HuggingFace Arrow cache format detection, parse_huggingface(), Arrow-based thumbnail serving)
+Resume file: .planning/phases/04-inference-runner/ (Phase 3 fully complete with all UAT gaps closed including HF format, begin Phase 4)
