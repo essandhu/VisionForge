@@ -131,6 +131,10 @@ async def list_samples(
                 filtered.append(s)
         samples = filtered
 
+    # Apply class filter for HuggingFace (class_name stored per sample, like ImageNet)
+    elif class_filter and fmt == "huggingface":
+        samples = [s for s in samples if s.get("class_name") == class_filter]
+
     total = len(samples)
     page = samples[offset : offset + limit]
 
@@ -216,6 +220,73 @@ async def get_thumbnail(
 
     sample = samples[sample_idx]
     image_path = sample.get("image_path", "")
+
+    # HuggingFace: images are in Arrow files, not on disk
+    if not image_path and meta.get("format") == "huggingface":
+        try:
+            import datasets as hf_datasets
+
+            hf_info_dir = meta.get("_hf_info_dir", "")
+            if not hf_info_dir:
+                return JSONResponse(
+                    status_code=422,
+                    content={"error": "HuggingFace dataset info directory not found in cache"},
+                )
+
+            ds = hf_datasets.load_from_disk(hf_info_dir)
+            # Handle DatasetDict
+            if hasattr(ds, 'keys'):
+                split_name = list(ds.keys())[0]
+                ds = ds[split_name]
+
+            if sample_idx >= len(ds):
+                return JSONResponse(
+                    status_code=422,
+                    content={"error": f"sample_idx {sample_idx} out of range for HF dataset ({len(ds)} samples)"},
+                )
+
+            row = ds[sample_idx]
+
+            # Find the image column
+            img = None
+            from PIL import Image
+
+            for col_name in ("image", "img", "pixel_values"):
+                if col_name in row:
+                    val = row[col_name]
+                    if isinstance(val, Image.Image):
+                        img = val
+                        break
+                    elif isinstance(val, bytes):
+                        img = Image.open(io.BytesIO(val)).convert("RGB")
+                        break
+                    elif isinstance(val, dict) and "bytes" in val:
+                        img = Image.open(io.BytesIO(val["bytes"])).convert("RGB")
+                        break
+
+            if img is None:
+                return JSONResponse(
+                    status_code=422,
+                    content={"error": f"No image found in HuggingFace sample {sample_idx}"},
+                )
+
+            img = img.convert("RGB")
+            img.thumbnail((size, size), Image.LANCZOS)
+            buf = io.BytesIO()
+            img.save(buf, format="JPEG", quality=85)
+            buf.seek(0)
+            return Response(content=buf.read(), media_type="image/jpeg")
+
+        except ImportError as exc:
+            return JSONResponse(
+                status_code=422,
+                content={"error": f"datasets library not available: {exc}"},
+            )
+        except Exception as exc:
+            return JSONResponse(
+                status_code=422,
+                content={"error": f"Failed to load HF thumbnail: {exc}"},
+            )
 
     if not image_path:
         return JSONResponse(
