@@ -263,6 +263,8 @@ def parse_voc(root_path: str) -> dict:
         "sample_count": len(samples),
         "class_names": sorted(class_counts.keys()),
         "class_counts": class_counts,
+        "has_segmentation": False,
+        "has_keypoints": False,
         "images_dir": str(images_dir),
         "annotations_dir": annotations_dir,
         "samples": samples,
@@ -401,6 +403,8 @@ def parse_imagenet(root_path: str) -> dict:
         "sample_count": len(samples),
         "class_names": list(class_counts.keys()),
         "class_counts": class_counts,
+        "has_segmentation": False,
+        "has_keypoints": False,
         "images_dir": str(root),
         "samples": samples,
     }
