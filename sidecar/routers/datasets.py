@@ -2,6 +2,7 @@
 
 import io
 import uuid
+from functools import lru_cache
 
 from fastapi import APIRouter, Query
 from fastapi.responses import JSONResponse, Response
@@ -18,6 +19,17 @@ router = APIRouter(prefix="/datasets", tags=["datasets"])
 # Populated by POST /datasets/inspect.  Consumed by samples and thumbnail
 # endpoints to avoid re-parsing annotation files on every request.
 _datasets_cache: dict[str, dict] = {}
+
+
+@lru_cache(maxsize=4)
+def _load_hf_dataset(info_dir: str):
+    """Cache-friendly HF dataset loader. Memory-maps Arrow files once."""
+    import datasets as hf_datasets
+
+    ds = hf_datasets.load_from_disk(info_dir)
+    if hasattr(ds, "keys"):
+        ds = ds[list(ds.keys())[0]]
+    return ds
 
 
 # ---------------------------------------------------------------------------
@@ -155,6 +167,9 @@ async def list_samples(
                     (i for i, s in enumerate(all_samples) if s.get("image_id") == image_id),
                     -1,
                 )
+            elif fmt == "huggingface":
+                # HF samples already have "index" set by parse_huggingface()
+                idx = sample.get("index", -1)
             else:
                 idx = -1
 
@@ -224,8 +239,6 @@ async def get_thumbnail(
     # HuggingFace: images are in Arrow files, not on disk
     if not image_path and meta.get("format") == "huggingface":
         try:
-            import datasets as hf_datasets
-
             hf_info_dir = meta.get("_hf_info_dir", "")
             if not hf_info_dir:
                 return JSONResponse(
@@ -233,11 +246,7 @@ async def get_thumbnail(
                     content={"error": "HuggingFace dataset info directory not found in cache"},
                 )
 
-            ds = hf_datasets.load_from_disk(hf_info_dir)
-            # Handle DatasetDict
-            if hasattr(ds, 'keys'):
-                split_name = list(ds.keys())[0]
-                ds = ds[split_name]
+            ds = _load_hf_dataset(hf_info_dir)
 
             if sample_idx >= len(ds):
                 return JSONResponse(
@@ -247,27 +256,47 @@ async def get_thumbnail(
 
             row = ds[sample_idx]
 
-            # Find the image column
+            # Find the image column — check features schema first, then scan values
             img = None
             from PIL import Image
 
-            for col_name in ("image", "img", "pixel_values"):
-                if col_name in row:
-                    val = row[col_name]
+            # Build priority list: Image-typed feature columns first, then common names
+            image_cols: list[str] = []
+            if hasattr(ds, "features"):
+                for fname, ftype in ds.features.items():
+                    if "Image" in type(ftype).__name__:
+                        image_cols.append(fname)
+            # Append common fallback names not already found
+            for name in ("image", "img", "pixel_values", "photo", "picture"):
+                if name not in image_cols and name in row:
+                    image_cols.append(name)
+
+            for col_name in image_cols:
+                if col_name not in row:
+                    continue
+                val = row[col_name]
+                if isinstance(val, Image.Image):
+                    img = val
+                    break
+                elif isinstance(val, bytes):
+                    img = Image.open(io.BytesIO(val)).convert("RGB")
+                    break
+                elif isinstance(val, dict) and "bytes" in val:
+                    img = Image.open(io.BytesIO(val["bytes"])).convert("RGB")
+                    break
+
+            # Last resort: scan all columns for PIL Image instances
+            if img is None:
+                for col_name, val in row.items():
                     if isinstance(val, Image.Image):
                         img = val
                         break
-                    elif isinstance(val, bytes):
-                        img = Image.open(io.BytesIO(val)).convert("RGB")
-                        break
-                    elif isinstance(val, dict) and "bytes" in val:
-                        img = Image.open(io.BytesIO(val["bytes"])).convert("RGB")
-                        break
 
             if img is None:
+                col_names = list(row.keys()) if isinstance(row, dict) else []
                 return JSONResponse(
                     status_code=422,
-                    content={"error": f"No image found in HuggingFace sample {sample_idx}"},
+                    content={"error": f"No image column found in HF sample {sample_idx}. Columns: {col_names}"},
                 )
 
             img = img.convert("RGB")
