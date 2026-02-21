@@ -23,9 +23,21 @@ _datasets_cache: dict[str, dict] = {}
 
 @lru_cache(maxsize=4)
 def _load_hf_dataset(info_dir: str):
-    """Cache-friendly HF dataset loader. Memory-maps Arrow files once."""
-    import datasets as hf_datasets
+    """Cache-friendly HF dataset loader. Memory-maps Arrow files once.
 
+    HF cache directories (created by load_dataset) do NOT have state.json,
+    so load_from_disk() fails. Use Dataset.from_file() with Arrow files instead.
+    """
+    import datasets as hf_datasets
+    from pathlib import Path
+
+    d = Path(info_dir)
+    arrow_files = sorted(d.glob("*.arrow"))
+    if arrow_files:
+        # Pick the first split's Arrow file (e.g., train, test)
+        return hf_datasets.Dataset.from_file(str(arrow_files[0]))
+
+    # Fallback: try load_from_disk for directories created by save_to_disk
     ds = hf_datasets.load_from_disk(info_dir)
     if hasattr(ds, "keys"):
         ds = ds[list(ds.keys())[0]]

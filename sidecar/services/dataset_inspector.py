@@ -512,13 +512,12 @@ def parse_huggingface(root_path: str) -> dict:
         parquet_files = list(root.rglob("*.parquet"))
 
         if arrow_files or parquet_files:
-            # Load from disk using the datasets library
-            ds = hf_datasets.load_from_disk(str(info_file.parent))
-
-            # If it's a DatasetDict, pick the first split
-            if hasattr(ds, 'keys'):
-                split_name = list(ds.keys())[0]
-                ds = ds[split_name]
+            # Load Arrow files directly — HF cache dirs lack state.json
+            # so load_from_disk() fails. Use Dataset.from_file() instead.
+            if arrow_files:
+                ds = hf_datasets.Dataset.from_file(str(arrow_files[0]))
+            else:
+                ds = hf_datasets.Dataset.from_parquet(str(parquet_files[0]))
 
             sample_count = len(ds)
 
