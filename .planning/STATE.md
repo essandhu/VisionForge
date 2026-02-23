@@ -141,5 +141,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-23
-Stopped at: Completed 03-09-PLAN.md (SSE reliability: heartbeat keep-alive during load_dataset, sync def inspect endpoint, retryCount reset on successful events)
-Resume file: .planning/phases/04-inference-runner/ (Phase 3 fully complete with all UAT gaps closed including SSE reliability, begin Phase 4)
+Stopped at: Completed 03-08-PLAN.md (gap closure: optimistic selectDataset, memoized onClose, synchronous setTimeout callback, SQL upsert — HF duplicate dataset + click-unresponsive fixes)
+Resume file: .planning/phases/03-dataset-registry/ (03-09-PLAN.md next — SSE reliability gap closure)
