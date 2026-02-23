@@ -37,6 +37,13 @@ def _load_hf_dataset(info_dir: str):
         # Pick the first split's Arrow file (e.g., train, test)
         return hf_datasets.Dataset.from_file(str(arrow_files[0]))
 
+    # Try parquet files
+    parquet_files = sorted(d.glob("*.parquet"))
+    if parquet_files:
+        return hf_datasets.load_dataset(
+            "parquet", data_files=str(parquet_files[0]), split="train"
+        )
+
     # Fallback: try load_from_disk for directories created by save_to_disk
     ds = hf_datasets.load_from_disk(info_dir)
     if hasattr(ds, "keys"):
@@ -53,6 +60,7 @@ class InspectRequest(BaseModel):
     """Request body for POST /datasets/inspect."""
 
     root_path: str
+    dataset_id: str | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -61,7 +69,7 @@ class InspectRequest(BaseModel):
 
 
 @router.post("/inspect")
-async def inspect_dataset_endpoint(request: InspectRequest):
+def inspect_dataset_endpoint(request: InspectRequest):
     """Inspect a local dataset directory and return its metadata.
 
     Accepts a JSON body with ``root_path`` pointing to a local directory.
@@ -83,8 +91,8 @@ async def inspect_dataset_endpoint(request: InspectRequest):
             content={"error": f"Unexpected inspection error: {exc}"},
         )
 
-    # Generate a dataset_id and cache the metadata
-    dataset_id = str(uuid.uuid4())
+    # Use client-provided dataset_id (cache warm-up) or generate a new one
+    dataset_id = request.dataset_id or str(uuid.uuid4())
     _datasets_cache[dataset_id] = meta
 
     # Build response — exclude internal index fields (prefixed with _)

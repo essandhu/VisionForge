@@ -108,7 +108,35 @@ def _run_dataset_download(
         if config:
             load_kwargs["name"] = config
 
-        dataset = hf_datasets.load_dataset(repo_id, **load_kwargs)
+        # Heartbeat — sends a keep-alive event every 15s so the browser SSE
+        # connection doesn't time out during the blocking load_dataset() call.
+        _heartbeat_stop = threading.Event()
+
+        def _send_heartbeat():
+            if _heartbeat_stop.is_set():
+                return
+            asyncio.run_coroutine_threadsafe(
+                queue.put({
+                    "type": "heartbeat",
+                    "job_id": job_id,
+                    "status": "downloading",
+                    "message": f"Downloading {repo_id}...",
+                }),
+                loop,
+            )
+            # Re-schedule until stopped
+            if not _heartbeat_stop.is_set():
+                threading.Timer(15.0, _send_heartbeat).start()
+
+        # Start first heartbeat in 15s
+        _heartbeat_timer = threading.Timer(15.0, _send_heartbeat)
+        _heartbeat_timer.start()
+
+        try:
+            dataset = hf_datasets.load_dataset(repo_id, **load_kwargs)
+        finally:
+            _heartbeat_stop.set()
+            _heartbeat_timer.cancel()
 
         # Store the dataset for potential future use
         _download_datasets[job_id] = dataset
