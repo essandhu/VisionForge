@@ -95,10 +95,13 @@ export function useDownloadProgress(
     const es = new EventSource(url);
     esRef.current = es;
 
+    let retryCount = 0;
+
     // Progress events — handles both model (downloaded_bytes/total_bytes) and
     // dataset (status/message/progress) event shapes
     es.addEventListener('progress', (event: MessageEvent) => {
       if (!isMountedRef.current) return;
+      retryCount = 0; // Reset on successful event — prevents stale exhaustion
       try {
         const data = JSON.parse(event.data) as {
           progress?: number;
@@ -123,6 +126,7 @@ export function useDownloadProgress(
     // Complete event
     es.addEventListener('complete', (event: MessageEvent) => {
       if (!isMountedRef.current) return;
+      retryCount = 0; // Reset on successful event — prevents stale exhaustion
       try {
         const data = JSON.parse(event.data) as Record<string, unknown>;
         const downloadedPath = (data[completePathKey] as string) ?? null;
@@ -141,7 +145,14 @@ export function useDownloadProgress(
       es.close();
     });
 
-    let retryCount = 0;
+    // Heartbeat event — backend emits every 15s during blocking load_dataset().
+    // Resets retryCount to prevent premature stream closure, then silently ignored.
+    es.addEventListener('heartbeat', (event: MessageEvent) => {
+      if (!isMountedRef.current) return;
+      retryCount = 0; // Reset on successful event — prevents stale exhaustion
+      // Heartbeat keeps the connection alive; no state update needed
+      void event;
+    });
 
     // Server-sent error events (download actually failed on backend).
     // Connection-level errors also fire this event but have no .data property —
