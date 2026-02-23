@@ -5,14 +5,14 @@
 See: .planning/PROJECT.md (updated 2026-02-18)
 
 **Core value:** Engineers can load any vision model, run it against any dataset, and immediately see where it succeeds, where it fails, why it fails, and how it performs operationally — all in one beautiful, local tool.
-**Current focus:** Phase 3 (Dataset Registry) — COMPLETE (all UAT gaps closed including HF format), moving to Phase 4
+**Current focus:** Phase 3 (Dataset Registry) — COMPLETE (all UAT gaps closed including SSE reliability fixes), moving to Phase 4
 
 ## Current Position
 
 Phase: 3 of 9 (Dataset Registry)
-Plan: 7 of 7 in current phase (complete — phase done, all UAT gaps closed)
-Status: Phase 03-07 complete — UAT gap closure: HuggingFace Arrow cache format detection and inspection, Arrow-based thumbnail serving
-Last activity: 2026-02-21 — Plan 03-07 complete: sidecar/services/dataset_inspector.py HF format detection + parse_huggingface, sidecar/routers/datasets.py HF thumbnail serving
+Plan: 9 of 9 in current phase (complete — phase done, all UAT gaps closed including SSE reliability)
+Status: Phase 03-09 complete — SSE reliability: heartbeat keep-alive during load_dataset(), sync def inspect endpoint, retryCount reset on successful events
+Last activity: 2026-02-23 — Plan 03-09 complete: sidecar/routers/hub_datasets.py SSE heartbeat, sidecar/routers/datasets.py sync def inspect, src/hooks/useDownloadProgress.ts retryCount reset
 
 Progress: [████████░░] 44%
 
@@ -29,13 +29,14 @@ Progress: [████████░░] 44%
 |-------|-------|-------|----------|
 | 01-foundation | 7/7 | 18 min | 2.6 min |
 | 02-model-registry | 6/6 | 21 min | 3.5 min |
-| 03-dataset-registry | 7/7 | 23 min | 3.3 min |
+| 03-dataset-registry | 9/9 | 31 min | 3.4 min |
 
 **Recent Trend:**
-- Last 5 plans: 03-07 (3 min), 03-06 (2 min), 03-05 (3 min), 03-04 (5 min), 03-03 (3 min)
+- Last 5 plans: 03-09 (4 min), 03-07 (3 min), 03-06 (2 min), 03-05 (3 min), 03-04 (5 min)
 - Trend: Stable
 
 *Updated after each plan completion*
+| Phase 03-dataset-registry P08 | 3 | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -118,6 +119,12 @@ Recent decisions affecting current work:
 - [03-07]: parse_huggingface() uses datasets.load_from_disk(info_file.parent) not root — load_from_disk needs the directory containing dataset_info.json, which may be nested under the repo root
 - [03-07]: Arrow thumbnail loading per-request acceptable — datasets library memory-maps Arrow files so load_from_disk is near-instant; ds[i] reads only the requested row
 - [03-07]: _hf_info_dir stored as internal field (underscore prefix) — same convention as _categories_map and _ann_by_image, excluded from public API responses
+- [03-09]: threading.Timer heartbeat for SSE keep-alive during load_dataset() — _run_dataset_download runs in thread, not async; asyncio.run_coroutine_threadsafe posts heartbeat events back to the event loop queue every 15s; cancelled in finally block to guarantee cleanup
+- [03-09]: Plain def for CPU-intensive FastAPI endpoints — async def blocks the uvicorn event loop during annotation parsing; plain def gets dispatched to anyio thread pool automatically; no other code changes needed
+- [03-09]: retryCount reset on all successful SSE event types (progress, complete, heartbeat) — resets on any received event prevents accumulated count from earlier transient blips exhausting retry budget during healthy long downloads
+- [Phase 03-dataset-registry]: Optimistic selectDataset: setSelectedDatasetId called first, sidecar fire-and-forget — UI responsiveness over cache warmth
+- [Phase 03-dataset-registry]: Promise.resolve wrap for onDownloadComplete: handles void|Promise<void> prop type without changing interface
+- [Phase 03-dataset-registry]: INSERT OR REPLACE in datasets.rs: upsert by PK prevents duplicate rows when same root_path/dataset_id redownloaded
 
 ### Pending Todos
 
@@ -133,6 +140,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-02-21
-Stopped at: Completed 03-07-PLAN.md (UAT gap closure: HuggingFace Arrow cache format detection, parse_huggingface(), Arrow-based thumbnail serving)
-Resume file: .planning/phases/04-inference-runner/ (Phase 3 fully complete with all UAT gaps closed including HF format, begin Phase 4)
+Last session: 2026-02-23
+Stopped at: Completed 03-09-PLAN.md (SSE reliability: heartbeat keep-alive during load_dataset, sync def inspect endpoint, retryCount reset on successful events)
+Resume file: .planning/phases/04-inference-runner/ (Phase 3 fully complete with all UAT gaps closed including SSE reliability, begin Phase 4)
