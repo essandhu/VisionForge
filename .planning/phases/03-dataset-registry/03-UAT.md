@@ -1,9 +1,9 @@
 ---
-status: complete
+status: diagnosed
 phase: 03-dataset-registry
 source: [03-01-SUMMARY.md, 03-02-SUMMARY.md, 03-03-SUMMARY.md, 03-04-SUMMARY.md, 03-05-SUMMARY.md, 03-06-SUMMARY.md, 03-07-SUMMARY.md]
 started: 2026-02-20T00:20:00Z
-updated: 2026-02-21T01:30:00Z
+updated: 2026-02-23T00:00:00Z
 ---
 
 ## Current Test
@@ -74,9 +74,9 @@ result: pass
 ### 14. HuggingFace Dataset Download and Auto-Registration
 expected: After selecting a dataset and split in the HF modal, clicking "Download" starts a download with a progress bar. On completion, the dataset is automatically added to the registry with source="huggingface", format badge shows "huggingface", and thumbnails load from Arrow files.
 result: issue
-reported: "some dataset downloads time out, others still do not show images (only skeletons)"
+reported: "dataset is added as described, but it will show up twice in the list. clicking on a dataset in the list does not change the active dataset or update the UI. sidecar appears to disconnect during download."
 severity: major
-previous_rounds: ["issue — progress bar locked at 0% (fixed in 03-05)", "issue — 'sidecar inspect failed' after download (fix: 03-07 added HF format detection + parse_huggingface)"]
+previous_rounds: ["issue — progress bar locked at 0% (fixed in 03-05)", "issue — 'sidecar inspect failed' after download (fix: 03-07 added HF format detection + parse_huggingface)", "issue — some downloads time out, others don't show images (fix: parquet support, cache warm-up)"]
 
 ## Summary
 
@@ -145,8 +145,8 @@ skipped: 3
   test: 11
 
 - truth: "HuggingFace dataset auto-registers after download with working thumbnails"
-  status: failed
-  reason: "User reported: some downloads time out, others don't show images (only skeletons)"
+  status: resolved
+  reason: "Round 3: some downloads time out, others don't show images. Fixed by parquet support + cache warm-up."
   severity: major
   test: 14
   root_cause: "Three issues: (1) list_samples idx computation had no HuggingFace branch — else:idx=-1 overwrote correct index (fixed inline). (2) Thumbnail image column detection only checked 3 hardcoded names — many HF datasets use different column names (fixed inline with dynamic feature detection). (3) Some downloads time out (network/dataset size issue, separate from thumbnails)."
@@ -156,3 +156,62 @@ skipped: 3
   missing:
     - "Verify HF thumbnails work after idx + column detection fixes (requires app restart)"
   debug_session: ".planning/debug/hf-inspect-failed.md"
+
+- truth: "HuggingFace dataset appears once in list after download"
+  status: failed
+  reason: "User reported: dataset shows up twice in the list"
+  severity: major
+  test: 14
+  root_cause: "Three interacting bugs: (1) Unstable onClose prop (inline arrow in DatasetRegistryPanel.tsx:212) creates new ref every render. (2) Async setTimeout callback in HubDatasetSearchModal.tsx:435-437 splits React batching — re-render between batches fires a second timer that calls loadDatasetFolder again. (3) No UNIQUE constraint on root_path in datasets table and no dedup in insert logic."
+  artifacts:
+    - path: "src/components/DatasetRegistry/DatasetRegistryPanel.tsx"
+      issue: "Line 212: inline onClose arrow creates unstable reference"
+    - path: "src/components/DatasetRegistry/HubDatasetSearchModal.tsx"
+      issue: "Lines 435-437: async setTimeout splits batching, second timer fires loadDatasetFolder again"
+    - path: "src-tauri/migrations/20260219000000_datasets.sql"
+      issue: "root_path has no UNIQUE constraint"
+    - path: "src-tauri/src/datasets.rs"
+      issue: "Lines 140-143: plain INSERT, no ON CONFLICT / UPSERT"
+  missing:
+    - "Memoize onClose with useCallback in DatasetRegistryPanel.tsx"
+    - "Remove async from setTimeout callback in HubDatasetSearchModal.tsx (match model modal pattern)"
+    - "Add UNIQUE(root_path) + INSERT OR REPLACE as defense-in-depth"
+  debug_session: ".planning/debug/hf-dataset-appears-twice.md"
+
+- truth: "Clicking a dataset in the list changes the active dataset and updates the UI"
+  status: failed
+  reason: "User reported: clicking on a dataset in the list does not change the active dataset or update the UI"
+  severity: major
+  test: 14
+  root_cause: "selectDataset changed from sync to async in useDatasetRegistry.ts:61-78. The await sidecarPost('/datasets/inspect', ...) call blocks before setSelectedDatasetId(id). The inspect call re-parses the full dataset (heavy for HF datasets). No fetch timeout. UI state update gated behind multi-second network round-trip."
+  artifacts:
+    - path: "src/hooks/useDatasetRegistry.ts"
+      issue: "Lines 61-78: await sidecarPost blocks before setSelectedDatasetId"
+    - path: "sidecar/services/dataset_inspector.py"
+      issue: "Lines 436-595: parse_huggingface loads Arrow files + iterates up to 10K samples"
+    - path: "src/lib/sidecar.ts"
+      issue: "Lines 47-57: no AbortController timeout on fetch"
+  missing:
+    - "Move setSelectedDatasetId(id) BEFORE the await, or fire sidecarPost as fire-and-forget"
+  debug_session: ".planning/debug/select-dataset-no-update.md"
+
+- truth: "Sidecar stays connected during HuggingFace dataset download"
+  status: failed
+  reason: "User reported: sidecar appears to disconnect during download"
+  severity: major
+  test: 14
+  root_cause: "Compound issue: (1) SSE stream starvation — only 3 events sent across entire download, load_dataset() blocks for minutes with zero events, browser/OS closes idle SSE after 45-120s. (2) Blocking sync calls in async def handlers (hub_datasets.py:278-360, datasets.py:85) freeze the entire event loop. (3) Frontend retry counter in useDownloadProgress.ts:144-188 never resets on successful events — 3 transient blips permanently kill the stream."
+  artifacts:
+    - path: "sidecar/routers/hub_datasets.py"
+      issue: "Lines 75-171: no heartbeat events during load_dataset(); Lines 278-360: async def with blocking sync HTTP calls"
+    - path: "sidecar/routers/datasets.py"
+      issue: "Line 85: async def with blocking sync CPU work (inspect_dataset)"
+    - path: "src/hooks/useDownloadProgress.ts"
+      issue: "Lines 144-188: retryCount never reset on successful events"
+    - path: "sidecar/bootstrap.py"
+      issue: "Lines 247-261: single-worker uvicorn, no thread pool config"
+  missing:
+    - "Add periodic heartbeat SSE events (every 15-30s) during load_dataset"
+    - "Change blocking endpoints from async def to def (or use asyncio.to_thread)"
+    - "Reset retryCount to 0 on successful event receipt in useDownloadProgress.ts"
+  debug_session: ".planning/debug/sidecar-disconnect-hf-download.md"
