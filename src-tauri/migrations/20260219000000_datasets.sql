@@ -15,3 +15,4 @@ CREATE TABLE IF NOT EXISTS datasets (
 
 CREATE INDEX IF NOT EXISTS idx_datasets_format ON datasets(format);
 CREATE INDEX IF NOT EXISTS idx_datasets_source ON datasets(source);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_datasets_root_path ON datasets(root_path);

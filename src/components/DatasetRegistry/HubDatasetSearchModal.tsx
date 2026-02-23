@@ -433,8 +433,7 @@ export function HubDatasetSearchModal({
       const rootPath = downloadProgress.downloadedPath;
       const repo = activeRepoId;
       const timer = setTimeout(() => {
-        onDownloadComplete(rootPath, repo);
-        onClose();
+        Promise.resolve(onDownloadComplete(rootPath, repo)).then(() => onClose());
       }, 800);
       return () => clearTimeout(timer);
     }

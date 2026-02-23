@@ -139,7 +139,8 @@ pub async fn load_dataset(
     // ── Persist to SQLite ──────────────────────────────────────────────────
     sqlx::query(
         r#"
-        INSERT INTO datasets (id, display_name, source, format, root_path, sample_count, class_names, hub_repo_id, metadata)
+        INSERT OR REPLACE INTO datasets
+            (id, display_name, source, format, root_path, sample_count, class_names, hub_repo_id, metadata)
         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
         "#,
     )

@@ -68,6 +68,8 @@ export function DatasetRegistryPanel({
     }
   }
 
+  const handleHubModalClose = useCallback(() => setHubModalOpen(false), []);
+
   // Called when HuggingFace Hub dataset download completes
   const handleHubDownloadComplete = useCallback(
     async (rootPath: string, repoId: string) => {
@@ -209,7 +211,7 @@ export function DatasetRegistryPanel({
       {/* HuggingFace Hub search modal */}
       <HubDatasetSearchModal
         isOpen={hubModalOpen}
-        onClose={() => setHubModalOpen(false)}
+        onClose={handleHubModalClose}
         onDownloadComplete={handleHubDownloadComplete}
       />
     </div>
