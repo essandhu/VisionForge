@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Dataset, loadDataset, listDatasets, deleteDataset } from '../lib/datasets';
+import { sidecarPost } from '../lib/sidecar';
 
 interface UseDatasetRegistryReturn {
   datasets: Dataset[];
@@ -58,8 +59,20 @@ export function useDatasetRegistry(): UseDatasetRegistryReturn {
   }, []);
 
   const selectDataset = useCallback((id: string | null) => {
-    setSelectedDatasetId(id);
-  }, []);
+    setSelectedDatasetId(id);  // Optimistic — update UI immediately
+    if (id) {
+      // Fire-and-forget cache warm-up — do NOT await
+      const dataset = datasets.find((d) => d.id === id);
+      if (dataset) {
+        sidecarPost('/datasets/inspect', {
+          root_path: dataset.root_path,
+          dataset_id: dataset.id,
+        }).catch(() => {
+          // Ignore — DatasetBrowser will show empty state if cache is still cold
+        });
+      }
+    }
+  }, [datasets]);
 
   return {
     datasets,
