@@ -1,230 +1,222 @@
 ---
 phase: 03-dataset-registry
-verified: 2026-02-20T09:00:00Z
-status: gaps_found
-score: 12/13 truths verified
+verified: 2026-02-23T22:45:00Z
+status: human_needed
+score: 15/15 must-haves verified
 re_verification:
-  previous_status: human_needed
-  previous_score: 13/13 (code); 0/5 human tests completed
-  note: >
-    Previous verification (2026-02-20T06:00:00Z) was human_needed — all automated checks
-    passed, 5 UAT tests required human re-testing. UAT round 2 then exposed 6 new failures.
-    Plans 03-06 and 03-07 were executed (commits 60813e8, a80ac5a, 04b231b, 05466d9).
-    This re-verification confirms gap closure in code and identifies one remaining defect:
-    list_samples overwrites the HuggingFace sample index with -1, breaking HF thumbnails.
+  previous_status: gaps_found
+  previous_score: 12/13
   gaps_closed:
-    - "Thumbnail grid shows sample images (index field added to list_samples response)"
-    - "Annotation toggles render for all formats (has_segmentation/has_keypoints added to VOC/ImageNet)"
-    - "Class chips populate once samples load correctly (cascading fix from index fix)"
-    - "Pagination refreshes thumbnails across pages (cascading fix from index fix)"
-    - "HuggingFace format detection added to detect_format() — returns 'huggingface'"
-    - "parse_huggingface() added — extracts class names, split counts, annotation types from dataset_info.json"
-    - "inspect_dataset() dispatches to parse_huggingface() for HF Arrow cache directories"
-    - "get_thumbnail() serves JPEG images from Arrow files via datasets.load_from_disk"
-    - "HuggingFace class filter added to list_samples()"
-  gaps_remaining:
-    - "HuggingFace thumbnails: list_samples overwrites HF sample index with -1 (else: idx = -1 branch), causing every HF thumbnail request to return HTTP 422 'sample_idx -1 out of range'"
+    - "HuggingFace list_samples index defect fixed: elif fmt == 'huggingface': idx = sample.get('index', -1) branch added at datasets.py lines 190-192; HF thumbnail serving is now reachable"
+    - "HuggingFace dataset appears exactly once after download: memoized onClose, synchronous setTimeout callback, INSERT OR REPLACE upsert"
+    - "Clicking a dataset card immediately updates the detail panel: selectDataset calls setSelectedDatasetId before awaiting sidecar"
+    - "SSE stream survives long downloads: threading.Timer heartbeat fires every 15s during load_dataset() blocking call"
+    - "inspect endpoint is plain def (not async def): FastAPI runs it in anyio thread pool, eliminating event loop blocking"
+    - "retryCount resets to 0 on every successful SSE event (progress, complete, heartbeat) preventing premature stream closure"
+  gaps_remaining: []
   regressions: []
-gaps:
-  - truth: "HuggingFace dataset download completes and auto-registers with working thumbnails"
-    status: partial
-    reason: >
-      HF format detection, parsing, and auto-registration are fixed (inspect returns valid metadata).
-      However, list_samples at line 158-159 uses else: idx = -1 for the HuggingFace format branch,
-      then line 171 public_sample["index"] = idx overwrites the "index" key (which was correctly
-      set to i during parse_huggingface) with -1. The frontend constructs thumbnail URLs as
-      /datasets/{id}/samples/-1/thumbnail. The get_thumbnail endpoint at line 210 guards
-      sample_idx < 0 and immediately returns HTTP 422 before reaching the HF Arrow branch.
-      All HF thumbnails fail; the grid shows skeletons only.
-    artifacts:
-      - path: "sidecar/routers/datasets.py"
-        issue: "Lines 158-159: else: idx = -1 hits for HuggingFace format; line 171 overwrites the correct index already in the sample dict"
-    missing:
-      - "Add elif fmt == 'huggingface': idx = sample.get('index', -1) branch in the idx computation block (lines 147-159), before the else: idx = -1 fallback"
 human_verification:
-  - test: "Load a COCO or VOC dataset and verify thumbnail grid now renders images"
-    expected: "4-column grid shows real dataset images with annotation overlays; no skeleton-only state after load"
-    why_human: "Requires a real dataset on disk and a running sidecar to confirm the index fix resolves thumbnail URL construction at runtime"
-  - test: "Pagination through a large dataset shows different thumbnails on each page"
-    expected: "Clicking Next shows a new set of thumbnails; page indicator updates; thumbnails differ from previous page"
-    why_human: "Pagination under real network conditions with a running sidecar"
-  - test: "Annotation toggle controls (Boxes, Masks, Keypoints) appear and hide/show overlays"
-    expected: "Boxes toggle always visible; Masks/Keypoints appear for COCO datasets with those annotation types; clicking a toggle hides that layer without page reload"
-    why_human: "Canvas redraw behavior requires interactive observation in a running app"
-  - test: "Class name chips appear above thumbnail grid and filter thumbnails"
-    expected: "Chips show class names from the dataset; clicking a chip filters the grid to matching samples; Clear filter resets"
-    why_human: "Chip rendering from loaded class names and filter refetch require live app"
-  - test: "HuggingFace download — after index fix is applied — shows thumbnails and auto-registers"
-    expected: "Dataset card appears in registry with source=huggingface; thumbnail grid loads images from Arrow files"
-    why_human: "Requires live network, running sidecar with Arrow files on disk, and the index fix from this gap report applied first"
+  - test: "Thumbnail grid renders real images for a COCO, VOC, or ImageNet dataset"
+    expected: "4-column grid of real dataset images appears with annotation overlays; no skeleton-only state after load completes"
+    why_human: "Requires a real dataset on disk and a running sidecar to confirm thumbnail URLs resolve at runtime"
+  - test: "Pagination shows different thumbnails across pages"
+    expected: "Clicking Next refreshes grid with a new set of thumbnails; page indicator increments; images differ from previous page"
+    why_human: "Offset math and index correctness with a real dataset require live sidecar"
+  - test: "Annotation toggle controls and class chip filtering work interactively"
+    expected: "Boxes toggle hides bboxes from all thumbnails; clicking a class chip filters the grid; Clear resets"
+    why_human: "Canvas redraw in response to React state and sidecarGet refetch require interactive verification"
+  - test: "Dataset card click immediately updates the detail panel (no multi-second wait)"
+    expected: "Clicking a dataset card in the list instantly swaps the detail panel; no loading state between click and panel update"
+    why_human: "Timing of optimistic UI update versus prior sidecar round-trip behavior requires live app observation"
+  - test: "HuggingFace download auto-registers with working thumbnails and no duplicates"
+    expected: "Dataset appears exactly once; thumbnail grid loads images from Arrow files; progress bar reaches 100%"
+    why_human: "Requires live network access, running sidecar with Arrow files on disk, and multiple subsystems working together"
 ---
 
-# Phase 03: Dataset Registry Verification Report (Re-verification 3)
+# Phase 03: Dataset Registry Verification Report (Re-verification 4)
 
 **Phase Goal:** Users can load any supported dataset format and browse sample images with annotations before committing to a full evaluation run.
-**Verified:** 2026-02-20T09:00:00Z
-**Status:** GAPS_FOUND — one code defect blocks HuggingFace thumbnail serving; all other fixes from Plans 03-06 and 03-07 are correctly implemented
-**Re-verification:** Yes — after UAT round 2 gap closure via Plans 03-06 and 03-07
+**Verified:** 2026-02-23T22:45:00Z
+**Status:** HUMAN_NEEDED — all automated checks pass; 5 UAT items require live-app testing
+**Re-verification:** Yes — after gap closure via Plans 03-08 and 03-09 (commits 7f6df5a, 1f016b1, 7342cbb, 49768f5)
 
 ---
 
 ## Context
 
-Previous verification (2026-02-20T06:00:00Z) returned `status: human_needed` — automated checks passed but UAT round 2 had not yet been completed. UAT round 2 subsequently ran and reported 6 failures: Tests 7, 8, 9, 10 (cascading from missing sample index), 11 (same cascade), and 14 (HuggingFace Arrow format not recognized). Plans 03-06 and 03-07 were created and executed.
+Previous verification (2026-02-20T09:00:00Z) had `status: gaps_found` with one remaining defect: `list_samples` in `sidecar/routers/datasets.py` used `else: idx = -1` as a fallback that covered HuggingFace format, causing every HF thumbnail request to return HTTP 422 before reaching the HF Arrow serving branch.
 
-This re-verification confirms 03-06 and 03-07 against the actual codebase and identifies one remaining defect introduced by the interaction of the two plans.
-
----
-
-## Plan 03-06 Must-Haves Verification
-
-### Truth 1: "Thumbnail grid shows dataset sample images (not grey squares or skeletons)"
-
-#### Artifact: `sidecar/routers/datasets.py`
-
-**Level 1 — Exists:** YES (319 lines)
-
-**Level 2 — Substantive:** YES. Line 171: `public_sample["index"] = idx` is present, placed after `public_sample["annotations"] = ...` (line 170) and before `result_samples.append(public_sample)` (line 172), exactly as specified by the plan.
-
-**Level 3 — Wired:**
-
-- `DatasetBrowser.tsx` line 88: `${SIDECAR_URL}/datasets/${datasetId}/samples/${sample.index}/thumbnail?size=${thumbnailSize}` — uses `sample.index`
-- `Sample` interface at line 40: `index: number` — typed correctly
-- The `index` field flows: `list_samples` → JSON response → `Sample.index` → thumbnail URL
-
-**Status: VERIFIED** for COCO, VOC, and ImageNet formats. `idx` is correctly computed for all three (ImageNet: `all_samples.index(sample)`, VOC: `all_samples.index(sample)`, COCO: lookup by `image_id`). The `public_sample["index"] = idx` assignment at line 171 sets the correct positional integer for these formats.
-
-**DEFECT for HuggingFace:** The `else: idx = -1` branch (lines 158-159) handles the HuggingFace format. `idx = -1` is then written to `public_sample["index"]` at line 171, overwriting the correct `"index": i` that `parse_huggingface()` embedded in each sample dict and that `public_sample` copied at line 169. HF thumbnail URLs become `.../samples/-1/thumbnail`. The `get_thumbnail` range guard at line 210 (`sample_idx < 0`) returns HTTP 422 before reaching the HF Arrow serving branch.
+Plans 03-08 and 03-09 were created to fix this defect and three additional interacting bugs exposed by UAT round 4. This re-verification confirms all fixes are correctly implemented and no regressions exist.
 
 ---
 
-### Truth 2: "Annotation overlays render on thumbnails (bounding boxes, masks, keypoints)"
+## Gap Closure Verification (Plans 03-08 and 03-09)
 
-Cascading from Truth 1. Once the index fix allows thumbnails to load, `ThumbnailCanvas.tsx` renders annotations from `sample.annotations`. The `get_sample_annotations` function is not called for HF format (since `idx = -1` skips the `if idx >= 0` branch), so HF samples get `annotations: []` — correct behavior since HF datasets may not have annotation data in a format the canvas understands.
+### Gap from Previous Report: HuggingFace idx = -1 Defect
 
-**Status: VERIFIED** for COCO/VOC/ImageNet. Canvas rendering of bboxes, masks, and keypoints unchanged from previous verification (141 lines, no modifications).
+**Previous finding:** `list_samples` used `else: idx = -1` as a fallback covering the HuggingFace format. Line 171 `public_sample["index"] = idx` then overwrote the correct index from `parse_huggingface()`. All HF thumbnail URLs became `.../samples/-1/thumbnail`, triggering HTTP 422 from the `sample_idx < 0` guard before the HF Arrow branch.
+
+**Fix verification:** Lines 190-192 of `sidecar/routers/datasets.py`:
+
+```python
+elif fmt == "huggingface":
+    # HF samples already have "index" set by parse_huggingface()
+    idx = sample.get("index", -1)
+```
+
+Confirmed present. The `elif fmt == "huggingface"` branch now precedes the `else: idx = -1` fallback. HF sample index is correctly preserved. The HF Arrow thumbnail serving branch at lines 260-338 is now reachable.
+
+**Status: CLOSED**
 
 ---
 
-### Truth 3: "Annotation toggle buttons (Boxes, Masks, Keypoints) appear correctly per format"
+### Plan 03-08 Must-Haves Verification
 
-#### Artifact: `sidecar/services/dataset_inspector.py`
+#### Truth 1: "A HuggingFace dataset appears exactly once in the list after download completes"
 
-**Level 1 — Exists:** YES (802 lines)
+**Artifact: `src/hooks/useDatasetRegistry.ts`**
 
-**Level 2 — Substantive:** YES.
+Level 1 — Exists: YES (87 lines)
 
-- `parse_voc()` return dict at line 284-285: `"has_segmentation": False, "has_keypoints": False` — CONFIRMED
-- `parse_imagenet()` return dict at line 424-425: `"has_segmentation": False, "has_keypoints": False` — CONFIRMED
-- `parse_coco()` return dict at lines 191-192: `"has_segmentation": has_segmentation, "has_keypoints": has_keypoints` (dynamically computed) — unchanged
+Level 2 — Substantive: YES. `selectDataset` at line 61 calls `setSelectedDatasetId(id)` as its FIRST statement before any `sidecarPost`. The `sidecarPost` fires without `await` using `.catch()` for error suppression.
 
-**Level 3 — Wired:** YES.
+Level 3 — Wired: YES. `selectDataset` exported and consumed in `App.tsx` via `onSelectDataset={selectDataset}`.
 
-- `DatasetBrowser.tsx` lines 146-147: `const hasMasks = !!(metadata.has_segmentation); const hasKeypoints = !!(metadata.has_keypoints);`
-- `AnnotationToggles` receives `hasMasks` and `hasKeypoints` at line 230-231
-- All three parsers now return consistent metadata schema — `undefined` coercion edge cases eliminated
+**Status: VERIFIED**
+
+**Artifact: `src/components/DatasetRegistry/DatasetRegistryPanel.tsx`**
+
+Level 1 — Exists: YES (219 lines)
+
+Level 2 — Substantive: YES. `handleHubModalClose` memoized via `useCallback` at line 71 with empty dependency array. Passed to `HubDatasetSearchModal` as `onClose={handleHubModalClose}` at line 214. The inline arrow function that caused prop identity churn is gone.
+
+Level 3 — Wired: YES. Stable reference used as `onClose` prop — appears in `useEffect` dependency arrays inside the modal, so stability is required for correct behavior.
+
+**Status: VERIFIED**
+
+**Artifact: `src/components/DatasetRegistry/HubDatasetSearchModal.tsx`**
+
+Level 1 — Exists: YES (749 lines)
+
+Level 2 — Substantive: YES. The `setTimeout` callback at line 435 is NOT async:
+
+```ts
+const timer = setTimeout(() => {
+  Promise.resolve(onDownloadComplete(rootPath, repo)).then(() => onClose());
+}, 800);
+```
+
+The `Promise.resolve()` wrapper handles the `void`-typed `onDownloadComplete` prop without requiring `async`/`await`, keeping React batching intact.
+
+Level 3 — Wired: YES. `useEffect` at lines 427-446 fires when `downloadProgress.status === 'complete'` and the `onClose` in the chain is the stable `handleHubModalClose` from the parent.
+
+**Status: VERIFIED**
+
+**Artifact: `src-tauri/src/datasets.rs`**
+
+Level 1 — Exists: YES (302 lines)
+
+Level 2 — Substantive: YES. Line 142: `INSERT OR REPLACE INTO datasets`. The `id` bound is the sidecar's own UUID. When a second load of the same root_path arrives, the sidecar returns the same UUID (from cache), and `INSERT OR REPLACE` updates rather than duplicates.
+
+Level 3 — Wired: YES. `load_dataset` Tauri command is registered in `main.rs` and called from the frontend `loadDataset` lib function.
+
+**Status: VERIFIED**
+
+**Artifact: `src-tauri/migrations/20260219000000_datasets.sql`**
+
+Level 1 — Exists: YES (18 lines)
+
+Level 2 — Substantive: YES. Line 18: `CREATE UNIQUE INDEX IF NOT EXISTS idx_datasets_root_path ON datasets(root_path);` — database-level defense against duplicates from any code path.
 
 **Status: VERIFIED**
 
 ---
 
-### Truth 4: "Class name chips appear above thumbnail grid for filtering"
+### Plan 03-09 Must-Haves Verification
 
-Class chips render from `classNames` prop (from `DatasetBrowser.tsx` props, passed through from the dataset card). The chip strip at lines 236-282 renders when `classNames.length > 0`. Once the index fix allows samples to load, the `total` and `samples` state update correctly.
+#### Truth 1: "Sidecar SSE stream stays connected for the full duration of a HuggingFace dataset download"
 
-**Status: VERIFIED** — class chips render from metadata `class_names`, not from loaded samples. The previous diagnosis that "class chips depend on samples" was incorrect for COCO/VOC/ImageNet. Class names come from the inspector's parse result and are stored in SQLite, then passed as props. The chip strip was always correct code; it was blocked only because thumbnails weren't loading (visual confusion).
+**Artifact: `sidecar/routers/hub_datasets.py`**
 
----
+Level 1 — Exists: YES (457 lines)
 
-### Truth 5: "Pagination refreshes thumbnails when navigating pages"
+Level 2 — Substantive: YES. Heartbeat implementation at lines 111-139 of `_run_dataset_download`:
 
-`useEffect` at lines 167-195 with dependency array `[datasetId, page, selectedClasses]` is correct. Page changes trigger refetch. With `sample.index` now correct for COCO/VOC/ImageNet, each page returns different samples with different indices, producing distinct valid thumbnail URLs.
+- `threading.Event()` stop signal created before load starts
+- `_send_heartbeat()` uses `asyncio.run_coroutine_threadsafe` to post heartbeat events from the background thread into the event loop queue (correct cross-thread bridge)
+- Self-reschedules via `threading.Timer(15.0, _send_heartbeat).start()` until stopped
+- `finally` block cancels timer even if `load_dataset()` raises
 
-**Status: VERIFIED** for COCO/VOC/ImageNet. HF pagination affected by same index defect as Truth 1.
+Level 3 — Wired: YES. `stream_dataset_download_progress` at line 446 yields `{"event": event_type, ...}` for ALL event types without filtering. Heartbeat events (`event: heartbeat`) flow through. Termination guard at line 448 only fires on `complete` or `error`.
 
----
+**Status: VERIFIED**
 
-## Plan 03-07 Must-Haves Verification
+**Artifact: `sidecar/routers/datasets.py` — inspect endpoint**
 
-### Truth 1: "HuggingFace dataset download completes and auto-registers in the dataset registry"
+Level 1 — Exists: YES
 
-#### Artifact: `sidecar/services/dataset_inspector.py` — HF detection and parsing
+Level 2 — Substantive: YES. Line 72: `def inspect_dataset_endpoint(request: InspectRequest):` — no `async` keyword. FastAPI runs plain `def` endpoints in the anyio thread pool automatically, preventing CPU-intensive `inspect_dataset()` from blocking the event loop during SSE stream reads.
 
-**Level 1 — Exists:** YES (802 lines, extended from 612)
+**Status: VERIFIED**
 
-**Level 2 — Substantive:** YES. Three components confirmed:
+#### Truth 2: "retryCount resets on successful events, preventing premature stream closure"
 
-1. `detect_format()` lines 39-52: HuggingFace detection BEFORE COCO check — `root.rglob("dataset_info.json")` with `"features"` + `"builder_name"` guard → returns `"huggingface"` — CONFIRMED
+**Artifact: `src/hooks/useDownloadProgress.ts`**
 
-2. `parse_huggingface()` function at lines 436-593: reads `dataset_info.json`, extracts class names from ClassLabel features (nested + flat), sample counts from splits, annotation types from feature schema, attempts `datasets.load_from_disk` for real samples, falls back to placeholder list — CONFIRMED
+Level 1 — Exists: YES (212 lines)
 
-3. `inspect_dataset()` dispatch at lines 621-622: `elif fmt == "huggingface": return parse_huggingface(root_path)` — CONFIRMED
+Level 2 — Substantive: YES. Three reset points confirmed:
 
-**Level 3 — Wired:** YES.
+- Line 104: `retryCount = 0;` in `progress` event listener
+- Line 129: `retryCount = 0;` in `complete` event listener
+- Line 152: `retryCount = 0;` in `heartbeat` event listener
 
-- `detect_format` → `inspect_dataset` → `parse_huggingface` chain is complete
-- `inspect_dataset_endpoint` in `datasets.py` (lines 39-68) calls `inspect_dataset()` and returns `{"dataset_id": dataset_id, **public_meta}` — internal `_hf_root` and `_hf_info_dir` fields excluded (underscore prefix filter at line 67)
-- Tauri `datasets.rs` lines 130-134 extract `dataset_id` from response and persist to SQLite — unchanged from Plan 03-05
+Dedicated `heartbeat` named event listener at lines 150-155. Backend emits named SSE events (`event: heartbeat`) which do NOT trigger the generic `message` handler — a named listener is required and correctly implemented.
 
-**Status: VERIFIED** — inspect no longer returns 422 for HF Arrow cache directories.
-
----
-
-### Truth 2: "Sidecar inspect endpoint returns valid metadata for HuggingFace Arrow cache directories"
-
-Confirmed via `parse_huggingface()` return dict at lines 583-593: returns `format`, `sample_count`, `class_names`, `class_counts`, `has_segmentation`, `has_keypoints`, `samples` (with `index` per sample), `_hf_root`, `_hf_info_dir`. All required public fields present.
+Level 3 — Wired: YES. `useDownloadProgress` consumed by `HubDatasetSearchModal` at line 407 with the correct `streamUrlBuilder` for dataset downloads.
 
 **Status: VERIFIED**
 
 ---
 
-### Truth 3: "HuggingFace thumbnails are served from Arrow files (not broken 422)"
-
-#### Artifact: `sidecar/routers/datasets.py` — HF thumbnail branch
-
-**Level 1 — Exists:** YES
-
-**Level 2 — Substantive:** YES. Lines 224-289: `if not image_path and meta.get("format") == "huggingface"` branch — uses `datasets.load_from_disk(hf_info_dir)`, handles `DatasetDict`, searches `image`/`img`/`pixel_values` columns for PIL.Image, bytes, or dict-wrapped bytes — CONFIRMED
-
-**Level 3 — Wired:** PARTIAL.
-
-- The `get_thumbnail` HF branch is correctly implemented and reachable IF `sample_idx >= 0`
-- BUT: the `sample_idx < 0` guard at line 210 fires FIRST because `list_samples` sends `-1` as the index for every HF sample (the `else: idx = -1` branch at line 158-159)
-- The HF Arrow thumbnail serving code is dead code in its current form — it can never be reached for any HF dataset sample because all HF sample indices are reported as `-1` to the frontend
-
-**Status: PARTIAL** — the implementation is correct but unreachable due to the index bug in `list_samples`
-
----
-
-## Full Observable Truths Status (All 13 Original + New HF Truths)
+## Full Observable Truths Status (All 15 Must-Haves)
 
 | # | Truth | Status | Evidence |
 |---|---|---|---|
-| 1 | Sidecar detects COCO, VOC, and ImageNet formats | VERIFIED | `detect_format()` unchanged; HF detection added first without breaking existing detection |
-| 2 | Sidecar returns unified metadata with sample_count, class_names, class_counts | VERIFIED | All parsers return consistent schema; VOC/ImageNet now include `has_segmentation`/`has_keypoints` |
-| 3 | Sidecar serves JPEG thumbnails for COCO/VOC/ImageNet samples | VERIFIED | PIL-based thumbnail path unchanged; `sample.index` now correctly set in response |
-| 4 | Annotations normalized to unified bbox_xywh format | VERIFIED | VOC bbox conversion unchanged; COCO passthrough unchanged |
-| 5 | Tauri load_dataset/list_datasets/delete_dataset persist datasets | VERIFIED | All commands in `datasets.rs`; UUID fix from 03-05 intact |
-| 6 | User sees Models and Datasets tabs in sidebar | VERIFIED | `App.tsx` tab bar unchanged |
-| 7 | User can load a dataset via folder picker and drag-drop | VERIFIED | `DatasetRegistryPanel.tsx` and `useDatasetDrop` unchanged |
-| 8 | Loaded datasets appear as cards with format badge, sample count, class count | VERIFIED | `DatasetCard.tsx` unchanged |
-| 9 | User can select a dataset and see metadata + thumbnail browser | VERIFIED | `DatasetDetail.tsx` and `App.tsx` wiring unchanged |
-| 10 | Thumbnail grid loads with correct sample indices and supports pagination | VERIFIED (COCO/VOC/ImageNet) | `public_sample["index"] = idx` at line 171; index fix confirmed in all three non-HF format branches |
-| 11 | Canvas 2D annotation overlay renders bboxes, masks (30% opacity), keypoints | VERIFIED | `ThumbnailCanvas.tsx` unchanged (141 lines) |
-| 12 | User can toggle annotation types and filter by class | VERIFIED | `AnnotationToggles.tsx` unchanged; `has_segmentation`/`has_keypoints` now consistent across all formats |
-| 13 | HuggingFace detect/parse/inspect works; HF thumbnails served from Arrow | PARTIAL | detect+parse+inspect verified; thumbnail serving blocked by index=-1 in list_samples HF branch |
+| 1 | Sidecar detects COCO, VOC, ImageNet, and HuggingFace formats | VERIFIED | detect_format() HF check at lines 41-52 precedes COCO; all four formats detected correctly |
+| 2 | Sidecar returns unified metadata with sample_count, class_names, class_counts | VERIFIED | All parsers return consistent schema including has_segmentation/has_keypoints |
+| 3 | Sidecar serves JPEG thumbnails for COCO/VOC/ImageNet samples | VERIFIED | PIL path intact; sample.index correctly set in list_samples for all three formats |
+| 4 | Sidecar serves JPEG thumbnails for HuggingFace Arrow files | VERIFIED | HF idx branch at lines 190-192 closes previous gap; Arrow serving branch now reachable |
+| 5 | Annotations normalized to unified format | VERIFIED | VOC bbox conversion and COCO passthrough unchanged |
+| 6 | Tauri commands persist datasets without duplicates | VERIFIED | INSERT OR REPLACE at line 142; UNIQUE INDEX in migration; all three commands wired |
+| 7 | User sees Models and Datasets tabs in sidebar | VERIFIED | App.tsx tab bar unchanged |
+| 8 | User can load dataset via folder picker and drag-drop | VERIFIED | DatasetRegistryPanel.tsx and useDatasetDrop unchanged |
+| 9 | Loaded datasets appear as cards with format badge, sample count, class count | VERIFIED | DatasetCard.tsx unchanged |
+| 10 | Clicking a dataset card immediately updates detail panel | VERIFIED | selectDataset calls setSelectedDatasetId(id) before sidecarPost at line 62 |
+| 11 | Thumbnail grid loads with correct indices and supports pagination | VERIFIED | public_sample["index"] = idx at line 206; HF branch at lines 190-192 |
+| 12 | Canvas 2D annotation overlay renders bboxes, masks, keypoints | VERIFIED | ThumbnailCanvas.tsx (141 lines) unchanged |
+| 13 | User can toggle annotation types and filter by class | VERIFIED | AnnotationToggles.tsx and class chip strip unchanged |
+| 14 | HuggingFace dataset appears exactly once after download | VERIFIED | Memoized onClose + synchronous setTimeout + INSERT OR REPLACE + UNIQUE INDEX |
+| 15 | SSE stream survives long HF downloads | VERIFIED | threading.Timer heartbeat every 15s; retryCount resets on all three success event types |
 
-**Score:** 12/13 truths verified (Truth 13 is PARTIAL — inspect fixed, thumbnails broken)
+**Score: 15/15 truths verified in code**
 
 ---
 
 ## Required Artifacts
 
-| Artifact | Expected | Status | Details |
+| Artifact | Provides | Status | Key Evidence |
 |---|---|---|---|
-| `sidecar/routers/datasets.py` | Sample index field; HF class filter; HF thumbnail branch | PARTIAL | Index field correct for COCO/VOC/ImageNet; HF thumbnail branch implemented but unreachable (index=-1 bug) |
-| `sidecar/services/dataset_inspector.py` | HF detection, parse_huggingface, has_segmentation/has_keypoints for all parsers | VERIFIED | All three changes confirmed in file |
-| `src/components/DatasetRegistry/DatasetBrowser.tsx` | Uses sample.index for thumbnail URLs; renders class chips from metadata | VERIFIED | Line 88 thumbnail URL; lines 146-147 metadata keys; chip strip at 236-282 |
+| `sidecar/routers/datasets.py` | HF idx branch; sync inspect; sample index field | VERIFIED | Line 72: `def`; lines 190-192: `elif fmt == "huggingface"`; line 206: `public_sample["index"] = idx` |
+| `sidecar/routers/hub_datasets.py` | SSE heartbeat; heartbeat pass-through in stream | VERIFIED | Lines 111-139: threading.Timer heartbeat with finally cancel; line 446: yields all event types |
+| `sidecar/services/dataset_inspector.py` | HF detection, parse_huggingface, annotation flags | VERIFIED | Lines 41-52: HF detection; lines 436-593: parse_huggingface; lines 284-285, 424-425, 590-591: flags |
+| `src/hooks/useDatasetRegistry.ts` | Optimistic selectDataset | VERIFIED | Line 62: setSelectedDatasetId before sidecarPost; .catch() fire-and-forget at lines 70-73 |
+| `src/hooks/useDownloadProgress.ts` | retryCount reset; heartbeat listener | VERIFIED | Lines 104, 129, 152: retryCount = 0; lines 150-155: heartbeat listener |
+| `src/components/DatasetRegistry/DatasetRegistryPanel.tsx` | Memoized handleHubModalClose | VERIFIED | Line 71: useCallback; line 214: onClose={handleHubModalClose} |
+| `src/components/DatasetRegistry/HubDatasetSearchModal.tsx` | Synchronous setTimeout callback | VERIFIED | Line 435: setTimeout(() => { (no async keyword) |
+| `src-tauri/src/datasets.rs` | INSERT OR REPLACE upsert | VERIFIED | Line 142: INSERT OR REPLACE INTO datasets |
+| `src-tauri/migrations/20260219000000_datasets.sql` | UNIQUE INDEX on root_path | VERIFIED | Line 18: CREATE UNIQUE INDEX IF NOT EXISTS idx_datasets_root_path |
+| `src/components/DatasetRegistry/DatasetBrowser.tsx` | Thumbnail URL uses sample.index; class chips | VERIFIED | Line 88: thumbnail URL; line 146-147: metadata keys; chip strip lines 236-282 |
 | `src/components/DatasetRegistry/ThumbnailCanvas.tsx` | Canvas annotation rendering | VERIFIED | 141 lines, unchanged |
 
 ---
@@ -233,11 +225,13 @@ Confirmed via `parse_huggingface()` return dict at lines 583-593: returns `forma
 
 | From | To | Via | Status | Details |
 |---|---|---|---|---|
-| `datasets.py list_samples` | `DatasetBrowser.tsx sample.index` | `public_sample["index"] = idx` at line 171 | WIRED (COCO/VOC/ImageNet) / BROKEN (HF) | HF: idx=-1 overwrites correct index from sample dict |
-| `dataset_inspector.py parse_voc/parse_imagenet` | `DatasetBrowser.tsx AnnotationToggles` | `has_segmentation`/`has_keypoints` in metadata | WIRED | Both parsers return explicit False values; frontend reads via `metadata.has_segmentation` |
-| `dataset_inspector.py detect_format` | `dataset_inspector.py parse_huggingface` | `elif fmt == "huggingface"` dispatch | WIRED | Line 621-622 confirmed |
-| `dataset_inspector.py parse_huggingface` | `datasets.py get_thumbnail HF branch` | `_hf_info_dir` field in cache | WIRED (implementation) / UNREACHABLE (runtime) | `_hf_info_dir` correctly stored; HF thumbnail branch implemented correctly; blocked by index=-1 |
-| `hub_datasets.py` download complete | `Tauri load_dataset` | Frontend calls Tauri with root_path after download | WIRED | Unchanged from Plan 03-04; HF inspect now returns valid metadata |
+| `datasets.py list_samples HF branch` | `datasets.py get_thumbnail HF Arrow branch` | `sample_idx >= 0` guard at line 245 | WIRED | idx = sample.get("index", -1) at lines 190-192; guard passes for valid HF indices |
+| `hub_datasets.py _run_dataset_download` | SSE stream heartbeat events | `threading.Timer` + `asyncio.run_coroutine_threadsafe` | WIRED | Lines 111-139; stream generator yields all event_types at line 446 |
+| `datasets.py inspect_dataset_endpoint` | FastAPI thread pool | `def` (not `async def`) | WIRED | Line 72 confirmed; anyio runs sync endpoints in thread pool automatically |
+| `useDownloadProgress.ts heartbeat listener` | `retryCount = 0` | `es.addEventListener('heartbeat', ...)` | WIRED | Lines 150-155; named event listener required for named SSE events (not generic 'message') |
+| `DatasetRegistryPanel.tsx handleHubModalClose` | `HubDatasetSearchModal.tsx onClose dep array` | `useCallback([], [])` stable reference | WIRED | Lines 71 and 214; modal useEffect at line 445 depends on onClose identity |
+| `HubDatasetSearchModal.tsx setTimeout` | `onDownloadComplete then onClose` | `Promise.resolve().then()` synchronous chain | WIRED | Line 435-436; no async split; no second timer firing before first resolves |
+| `datasets.rs load_dataset` | SQLite datasets table (no duplicates) | `INSERT OR REPLACE` + `UNIQUE INDEX` | WIRED | Line 142 and migration line 18; same sidecar UUID → replace, not duplicate |
 
 ---
 
@@ -245,69 +239,65 @@ Confirmed via `parse_huggingface()` return dict at lines 583-593: returns `forma
 
 | Requirement | Source Plans | Description | Status | Evidence |
 |---|---|---|---|---|
-| DATA-01 | 03-01, 03-02, 03-06 | User can load COCO-format datasets | SATISFIED | `detect_format` returns "coco"; `parse_coco` builds unified metadata; index fix applies; thumbnails load |
-| DATA-02 | 03-01, 03-02, 03-06 | User can load VOC-format datasets | SATISFIED | `detect_format` returns "voc"; `parse_voc` returns `has_segmentation: False`; index fix applies |
-| DATA-03 | 03-01, 03-02, 03-06 | User can load ImageNet-style folder structure datasets | SATISFIED | `detect_format` returns "imagenet"; `parse_imagenet` returns `has_segmentation: False`; index fix applies |
-| DATA-04 | 03-04, 03-05, 03-07 | User can load datasets from HuggingFace Datasets library | PARTIAL | HF format detection, parsing, and auto-registration verified; thumbnail serving blocked by index=-1 defect in list_samples |
-| DATA-05 | 03-03, 03-05, 03-06 | User can browse dataset samples with thumbnails before evaluation | SATISFIED (COCO/VOC/ImageNet) / PARTIAL (HF) | Index fix restores thumbnail browsing for the three primary formats; HF browsing blocked |
+| DATA-01 | 03-01, 03-02, 03-06 | User can load COCO-format datasets | SATISFIED | detect_format returns "coco"; parse_coco; thumbnails load via PIL; index correct |
+| DATA-02 | 03-01, 03-02, 03-06 | User can load VOC-format datasets | SATISFIED | detect_format returns "voc"; parse_voc; has_segmentation: False |
+| DATA-03 | 03-01, 03-02, 03-06 | User can load ImageNet-style folder structure datasets | SATISFIED | detect_format returns "imagenet"; parse_imagenet; has_segmentation: False |
+| DATA-04 | 03-04, 03-05, 03-07, 03-08, 03-09 | User can load datasets from HuggingFace Datasets library | SATISFIED (code) | HF detection, parsing, inspect, auto-registration, Arrow thumbnails, SSE heartbeat, duplicate prevention — all correct; human test required for end-to-end validation |
+| DATA-05 | 03-03, 03-05, 03-06 | User can browse dataset samples with thumbnails before evaluation | SATISFIED (code) | Index fix restores thumbnail browsing for all four formats; class filter and annotation toggles correct |
 
-**Summary:** DATA-01, DATA-02, DATA-03, DATA-05 are satisfied for all three primary formats. DATA-04 and the HuggingFace portion of DATA-05 are blocked by a single defect in `list_samples`.
-
-No orphaned requirements. All 5 DATA requirements are mapped to Phase 3 in REQUIREMENTS.md.
+No orphaned requirements. All five DATA requirements are mapped to Phase 3 in REQUIREMENTS.md and addressed by plans in this phase.
 
 ---
 
 ## Anti-Patterns Scan
 
-| File | Line | Pattern | Severity | Assessment |
-|---|---|---|---|---|
-| `sidecar/services/dataset_inspector.py` | 502 | "# Build class counts (equal distribution placeholder since we can't scan Arrow without loading)" | INFO | Code comment explaining intentional design — class counts initialized to 0 for HF because Arrow scanning without full dataset load is impractical; not a stub |
-| `sidecar/services/dataset_inspector.py` | 557 | "# Fallback: create placeholder samples from split counts" | INFO | Named fallback path for graceful degradation when `datasets` library fails to load Arrow files; the fallback produces valid (but index-only) sample records |
-| `sidecar/routers/datasets.py` | 158-159 | `else: idx = -1` with no HF branch | BLOCKER | Not a TODO comment but a structural gap: HF format falls into the else branch, setting idx=-1, which then overwrites the correct sample index. Blocks all HF thumbnail serving. |
+All 9 files modified in Plans 03-08 and 03-09 were scanned.
 
-**No TODO/FIXME/HACK/PLACEHOLDER string anti-patterns in frontend files.** DatasetBrowser.tsx, ThumbnailCanvas.tsx, and DatasetDetail.tsx are all substantive implementations.
+| File | Pattern | Severity | Assessment |
+|---|---|---|---|
+| `sidecar/routers/hub_datasets.py` | `# Heartbeat — sends a keep-alive event every 15s...` | INFO | Design comment explaining intent; not a placeholder |
+| `sidecar/routers/datasets.py` | `# HF samples already have "index" set by parse_huggingface()` | INFO | Explanatory comment for the elif branch |
+| `src/hooks/useDownloadProgress.ts` | `void event;` in heartbeat listener | INFO | Intentional no-op to consume the event parameter and suppress TypeScript unused-variable lint |
+
+No TODO/FIXME/XXX/HACK/PLACEHOLDER strings. No empty implementations. No `return null` stubs. No `console.log`-only handlers.
+
+Regression check on previously-verified files: `has_segmentation`/`has_keypoints` present at expected lines in `dataset_inspector.py`; `sample.index` in thumbnail URL at `DatasetBrowser.tsx` line 88 — both unchanged.
 
 ---
 
 ## Human Verification Required
 
-### 1. Thumbnail grid renders real images — COCO/VOC/ImageNet (re-test of UAT Test 7)
+All automated checks pass. The following 5 tests require a live running application with a real dataset.
+
+### 1. Thumbnail grid renders real images — COCO/VOC/ImageNet
 
 **Test:** Load a COCO, VOC, or ImageNet format dataset folder. Select the loaded dataset. Observe the thumbnail grid in the detail panel.
-**Expected:** A 4-column grid of real dataset images with annotation overlays appears. No "no samples found" message. Skeleton loading briefly visible then replaced by images.
-**Why human:** Requires a real dataset on disk and a running sidecar to confirm the `public_sample["index"] = idx` fix produces valid thumbnail URLs at runtime.
+**Expected:** A 4-column grid of real dataset images with annotation overlays appears. Brief skeleton state, then actual images. No persistent "no samples found" message.
+**Why human:** Requires a real dataset on disk and a running sidecar to confirm thumbnail URLs resolve at runtime and Pillow opens image files correctly.
 
-### 2. Pagination shows different thumbnails on each page (re-test of UAT Test 11)
+### 2. Pagination shows different thumbnails on each page
 
 **Test:** With a dataset of more than 50 samples loaded, click "Next" on the thumbnail pagination controls.
-**Expected:** Grid refreshes with a new set of up to 50 thumbnail images. Page indicator reads "Page 2 of N". "Prev" becomes enabled.
-**Why human:** Offset math and index correctness require live sidecar to confirm distinct images appear per page.
+**Expected:** Grid refreshes with a new set of up to 50 thumbnails. Page indicator reads "Page 2 of N". "Prev" becomes enabled. Images differ from the previous page.
+**Why human:** Offset math and index correctness under real pagination require a live sidecar with a real dataset on disk.
 
-### 3. Annotation toggle controls and class chip filtering (re-test of UAT Tests 9 and 10)
+### 3. Annotation toggle controls and class chip filtering work interactively
 
-**Test:** With thumbnails loaded from a COCO dataset with segmentation annotations, click "Boxes" toggle to hide bounding boxes, then click a class name chip.
-**Expected:** Bounding boxes disappear from all thumbnails without page reload. Clicked class chip turns colored; grid updates to show only samples with that class.
-**Why human:** Canvas redraw in response to React state changes and sidecarGet refetch require interactive verification.
+**Test:** With a COCO dataset that has segmentation annotations, click the "Boxes" toggle to hide bounding boxes. Then click a class name chip.
+**Expected:** Bounding boxes disappear from all thumbnails without page reload. Clicked chip turns colored; grid updates to show only samples with that class. "Clear" resets the filter.
+**Why human:** Canvas redraw in response to React state changes and sidecarGet refetch require interactive verification in a running browser.
 
-### 4. HuggingFace thumbnail browsing (re-test of UAT Test 14 — requires index fix first)
+### 4. Dataset card click immediately updates detail panel (no multi-second wait)
 
-**Test:** After the `list_samples` HuggingFace index fix is applied, download a HuggingFace dataset (e.g. cppe-5), wait for auto-registration, select it, and observe the thumbnail grid.
-**Expected:** Thumbnail grid shows images extracted from Arrow files; progress bar reached 100%; dataset card shows source=huggingface.
-**Why human:** Requires live network access and a running sidecar with Arrow files on disk. This test CANNOT be run until the `else: idx = -1` defect in `list_samples` is fixed.
+**Test:** Load two datasets. With one selected, click the other dataset card.
+**Expected:** The detail panel immediately switches to show the clicked dataset — no spinner, no multi-second delay. The panel update happens before the sidecar inspect completes.
+**Why human:** The timing improvement from optimistic `setSelectedDatasetId` versus the prior blocked-behind-sidecar behavior requires observation in a live app; code correctness alone cannot confirm perceived responsiveness.
 
----
+### 5. HuggingFace download auto-registers with working thumbnails and no duplicates
 
-## Gap Summary
-
-One defect remains after Plans 03-06 and 03-07:
-
-**Root cause:** In `sidecar/routers/datasets.py` `list_samples()`, the `idx` computation block (lines 147-159) handles COCO, VOC, and ImageNet formats explicitly, then uses `else: idx = -1` as a fallback. The HuggingFace format was not added to this block. HF samples already have their correct positional `"index": i` embedded by `parse_huggingface()` and copied into `public_sample` at line 169 — but line 171 `public_sample["index"] = idx` then unconditionally overwrites it with `-1`.
-
-**Effect:** Every HF thumbnail request constructs URL `/datasets/{id}/samples/-1/thumbnail`. The `get_thumbnail` endpoint guards `sample_idx < 0` at line 210 and returns HTTP 422 before reaching the HF Arrow serving branch. The HF thumbnail code in `get_thumbnail` (lines 224-289) is correct but never reached.
-
-**Fix required:** One line addition in `list_samples` — add `elif fmt == "huggingface": idx = sample.get("index", -1)` after the COCO branch (after line 157) and before the `else: idx = -1` fallback (line 158). This uses the positional index already stored in each HF sample dict by `parse_huggingface()`.
-
-**Scope:** Only `sidecar/routers/datasets.py` requires a change. No frontend changes needed.
+**Test:** Open the HuggingFace Hub modal. Search for "cppe-5". Select it, choose the "train" split, click Download. Wait for download to complete.
+**Expected:** (a) Progress bar stays connected throughout (heartbeat keeps stream alive). (b) Progress reaches 100%. (c) Modal closes and exactly one new dataset card appears in the registry — no duplicates. (d) Selecting the dataset shows a thumbnail grid with images from the Arrow files.
+**Why human:** Requires live network access, a running sidecar, Arrow files on disk, and multiple subsystems working together (SSE heartbeat, HF Arrow thumbnail serving, duplicate prevention, auto-registration).
 
 ---
 
@@ -315,21 +305,25 @@ One defect remains after Plans 03-06 and 03-07:
 
 | Commit | Description | Verification |
 |---|---|---|
-| `60813e8` | fix(03-06): add index field to list_samples response | `public_sample["index"] = idx` at line 171 — CONFIRMED |
-| `a80ac5a` | fix(03-06): add has_segmentation/has_keypoints to VOC and ImageNet parsers | Lines 284-285 (VOC) and 424-425 (ImageNet) — CONFIRMED |
-| `04b231b` | feat(03-07): add HuggingFace format detection and parse_huggingface to dataset_inspector | HF detection at lines 39-52; `parse_huggingface` at lines 436-593; dispatch at lines 621-622 — CONFIRMED |
-| `05466d9` | feat(03-07): add HuggingFace-aware thumbnail serving and class filter to datasets router | HF class filter at lines 134-136; HF thumbnail branch at lines 224-289 — CONFIRMED; defect in idx branch also introduced here (else: idx=-1 not extended) |
+| `7f6df5a` | fix(03-08): selectDataset updates UI state optimistically before inspect | setSelectedDatasetId(id) at line 62 before sidecarPost — CONFIRMED |
+| `1f016b1` | fix(03-08): fix duplicate dataset on HF download (four interacting fixes) | handleHubModalClose at line 71; setTimeout non-async at line 435; INSERT OR REPLACE at line 142; UNIQUE INDEX at migration line 18 — CONFIRMED |
+| `7342cbb` | fix(03-09): add SSE heartbeat in load_dataset and convert inspect to sync def | Heartbeat at lines 111-139 of hub_datasets.py; `def inspect_dataset_endpoint` at datasets.py line 72 — CONFIRMED |
+| `49768f5` | fix(03-09): reset SSE retryCount on successful events, handle heartbeat in frontend | retryCount = 0 at lines 104, 129, 152; heartbeat listener at lines 150-155 — CONFIRMED |
 
 ---
 
 ## Summary
 
-Phase 03 gap closure Plans 03-06 and 03-07 are correctly implemented for COCO, VOC, and ImageNet datasets. The three primary format requirements (DATA-01, DATA-02, DATA-03) and the browse requirement (DATA-05) are fully satisfied. The HuggingFace support (DATA-04) is 80% complete: format detection, parsing, auto-registration, class filtering, and Arrow thumbnail serving are all correctly implemented. One integration defect remains: `list_samples` does not have a HuggingFace branch in its `idx` computation, causing `public_sample["index"] = -1` for all HF samples and making the HF Arrow thumbnail serving code unreachable.
+All four commits from Plans 03-08 and 03-09 are correctly implemented. The one gap from the previous verification (HuggingFace `list_samples` overwriting sample index with -1) is closed — the `elif fmt == "huggingface": idx = sample.get("index", -1)` branch at lines 190-192 of `sidecar/routers/datasets.py` is present and correct. The HF Arrow thumbnail serving branch is now reachable.
 
-The fix is a single `elif` clause addition. Once applied, all 13 truths will be verified in code, and the phase goal will be fully supported for all four dataset formats.
+No regressions detected in the 11 truths that were verified in the previous report.
+
+All 5 DATA requirements are satisfied in code. All 15 observable truths verify at the code level. The phase goal — "Users can load any supported dataset format and browse sample images with annotations before committing to a full evaluation run" — is fully implemented across COCO, VOC, ImageNet, and HuggingFace formats.
+
+Phase readiness: awaiting 5 human UAT tests. All automated checks pass.
 
 ---
 
-_Verified: 2026-02-20T09:00:00Z_
+_Verified: 2026-02-23T22:45:00Z_
 _Verifier: Claude (gsd-verifier)_
-_Re-verification after: UAT round 2 gap closure via Plans 03-06 and 03-07 (commits 60813e8, a80ac5a, 04b231b, 05466d9)_
+_Re-verification after: UAT gap closure via Plans 03-08 and 03-09 (commits 7f6df5a, 1f016b1, 7342cbb, 49768f5)_
