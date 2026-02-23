@@ -87,7 +87,7 @@ annotations before committing to a full evaluation run.
   3. User can load an ImageNet-style folder-structure dataset and see class names and image counts
   4. User can search and load a dataset from HuggingFace Datasets with a progress indicator
   5. User can browse dataset thumbnails with ground truth annotation overlays before running any evaluation
-**Plans:** 7/7 plans complete
+**Plans:** 9 plans (7 complete + 2 gap closure)
 
 Plans:
 - [x] 03-01-PLAN.md -- Python dataset inspector (COCO/VOC/ImageNet), sidecar API, SQLite datasets table, Rust Tauri commands
@@ -97,6 +97,8 @@ Plans:
 - [ ] 03-05-PLAN.md -- Gap closure: fix dataset ID mismatch (samples not loading) and HF download EventSource error handling
 - [ ] 03-06-PLAN.md -- Gap closure: fix missing sample index in API response (thumbnails not loading) and VOC/ImageNet metadata keys
 - [ ] 03-07-PLAN.md -- Gap closure: add HuggingFace Arrow cache format detection, parsing, and thumbnail serving
+- [ ] 03-08-PLAN.md -- Gap closure: fix HF dataset duplicate in list and dataset selection not updating UI
+- [ ] 03-09-PLAN.md -- Gap closure: fix sidecar SSE disconnect during HF download (heartbeat + sync inspect + retry reset)
 
 ### Phase 4: Benchmark Execution
 **Goal**: Users can run a complete inference evaluation on a loaded model and dataset,
@@ -195,7 +197,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9
 |-------|----------------|--------|-----------|
 | 1. Foundation | 7/7 | Complete   | 2026-02-19 |
 | 2. Model Registry | 7/7 | Complete   | 2026-02-19 |
-| 3. Dataset Registry | 7/7 | Complete   | 2026-02-21 |
+| 3. Dataset Registry | 7/9 | In progress (gap closure) | - |
 | 4. Benchmark Execution | 0/TBD | Not started | - |
 | 5. Results and Error Analysis | 0/TBD | Not started | - |
 | 6. Comparison | 0/TBD | Not started | - |
