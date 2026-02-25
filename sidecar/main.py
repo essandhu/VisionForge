@@ -10,6 +10,7 @@ from sidecar.routers.health import router as health_router
 from sidecar.routers.hub import router as hub_router
 from sidecar.routers.hub_datasets import router as hub_datasets_router
 from sidecar.routers.models import router as models_router
+from sidecar.routers.runs import router as runs_router
 from sidecar.routers.system import router as system_router
 
 app = FastAPI(
@@ -39,6 +40,7 @@ app.include_router(models_router)
 app.include_router(hub_router)
 app.include_router(hub_datasets_router)
 app.include_router(datasets_router)
+app.include_router(runs_router)
 
 
 @app.get("/")
