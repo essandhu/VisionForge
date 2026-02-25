@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: unknown
-last_updated: "2026-02-25T20:32:11.252Z"
+last_updated: "2026-02-25T21:00:43.557Z"
 progress:
   total_phases: 4
   completed_phases: 4
-  total_plans: 28
-  completed_plans: 28
+  total_plans: 29
+  completed_plans: 29
 ---
 
 # Project State
@@ -18,14 +18,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-02-18)
 
 **Core value:** Engineers can load any vision model, run it against any dataset, and immediately see where it succeeds, where it fails, why it fails, and how it performs operationally — all in one beautiful, local tool.
-**Current focus:** Phase 4 (Benchmark Execution) — ALL 5 PLANS COMPLETE. ConfusionMatrix (react-konva), CellDrilldownPanel, RunResultsView fully featured (4-section dashboard), App.tsx wired end-to-end.
+**Current focus:** Phase 4 (Benchmark Execution) — ALL 6 PLANS COMPLETE. Gap closure plan (04-06) wired dataset_id through _run_inference_worker to run_inference(), unblocking all four BENCH requirements.
 
 ## Current Position
 
 Phase: 4 of 9 (Benchmark Execution) — COMPLETE
-Plan: 5 of 5 in current phase (complete — ConfusionMatrix + CellDrilldownPanel + RunResultsView fully featured)
-Status: Phase 04-05 complete — ConfusionMatrix react-konva canvas, CellDrilldownPanel drill-down panel, RunResultsView all 4 sections complete
-Last activity: 2026-02-25 — Plan 04-05 complete: 2 new files (ConfusionMatrix, CellDrilldownPanel), RunResultsView updated
+Plan: 6 of 6 in current phase (complete — dataset_id wiring gap closed, BENCH-01 through BENCH-04 unblocked)
+Status: Phase 04-06 complete — dataset_id wired from RunStartRequest through threading.Thread args to inference_engine.run_inference()
+Last activity: 2026-02-25 — Plan 04-06 complete: 1 file modified (sidecar/routers/runs.py), 3 one-line insertions
 
 Progress: [██████████] 100% (Phase 04 complete)
 
@@ -55,6 +55,7 @@ Progress: [██████████] 100% (Phase 04 complete)
 | Phase 04-benchmark-execution P03 | 4 | 2 tasks | 6 files |
 | Phase 04-benchmark-execution P04 | 4 | 2 tasks | 4 files |
 | Phase 04-benchmark-execution P05 | 7 | 2 tasks | 3 files |
+| Phase 04-benchmark-execution P06 | 1 | 1 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -154,6 +155,7 @@ Recent decisions affecting current work:
 - [Phase 04-05]: CellDrilldownPanel uses absolute positioning inside relative overflow-hidden container on matrix card — avoids portal/z-index conflicts while keeping panel scoped to Section 4
 - [Phase 04-05]: classNames derived from run.per_class in RunResultsView — SamplePrediction stores only indices; per_class is indexed in class order and contains class_name strings, no extra prop threading needed
 - [Phase 04-05]: Konva tooltip Group uses listening={false} — prevents tooltip from capturing mouse events and causing cell hover flicker
+- [Phase 04-benchmark-execution]: No architectural decisions required — three targeted one-line insertions fix the positional argument mismatch between runs.py and inference_engine.run_inference()
 
 ### Pending Todos
 
@@ -170,5 +172,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-25
-Stopped at: Completed 04-05-PLAN.md (ConfusionMatrix canvas component, CellDrilldownPanel drill-down, RunResultsView fully feature-complete — Phase 04 complete)
-Resume file: .planning/ (Phase 04 done — advance to next phase)
+Stopped at: Completed 04-06-PLAN.md (dataset_id wiring gap closed — BENCH-01 through BENCH-04 unblocked, Phase 04 fully complete)
+Resume file: .planning/ (Phase 04 done with gap closure — advance to next phase)
