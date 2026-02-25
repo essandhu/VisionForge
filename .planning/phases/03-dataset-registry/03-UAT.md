@@ -1,13 +1,12 @@
 ---
-status: diagnosed
+status: complete
 phase: 03-dataset-registry
-source: [03-01-SUMMARY.md, 03-02-SUMMARY.md, 03-03-SUMMARY.md, 03-04-SUMMARY.md, 03-05-SUMMARY.md, 03-06-SUMMARY.md, 03-07-SUMMARY.md]
+source: [03-01-SUMMARY.md, 03-02-SUMMARY.md, 03-03-SUMMARY.md, 03-04-SUMMARY.md, 03-05-SUMMARY.md, 03-06-SUMMARY.md, 03-07-SUMMARY.md, 03-08-SUMMARY.md, 03-09-SUMMARY.md]
 started: 2026-02-20T00:20:00Z
-updated: 2026-02-23T00:00:00Z
+updated: 2026-02-25T13:00:00Z
 ---
 
 ## Current Test
-<!-- OVERWRITE each test - shows where we are -->
 
 [testing complete]
 
@@ -78,10 +77,25 @@ reported: "dataset is added as described, but it will show up twice in the list.
 severity: major
 previous_rounds: ["issue — progress bar locked at 0% (fixed in 03-05)", "issue — 'sidecar inspect failed' after download (fix: 03-07 added HF format detection + parse_huggingface)", "issue — some downloads time out, others don't show images (fix: parquet support, cache warm-up)"]
 
+### 15. HF Dataset Appears Exactly Once After Download
+expected: Download a HuggingFace dataset via the search modal. After download completes and the modal closes, the dataset appears exactly once in the registry list — no duplicate entries. The dataset card shows source="huggingface" badge.
+result: pass
+retest_of: [gap "HuggingFace dataset appears once in list after download"]
+
+### 16. Dataset Selection Responds Immediately
+expected: Click a dataset card in the registry list. The detail panel updates immediately — the selected card highlights and dataset metadata/thumbnails begin loading with no perceptible delay. Previously this required waiting seconds for a sidecar round-trip before any UI change.
+result: pass
+retest_of: [gap "Clicking a dataset in the list changes the active dataset and updates the UI"]
+
+### 17. SSE Stream Stays Connected During Long HF Download
+expected: Start an HF dataset download (pick a medium-sized dataset). The progress bar continues updating throughout the download — no "connection lost" or stalled progress. The download completes normally with auto-registration.
+result: pass
+retest_of: [gap "Sidecar stays connected during HuggingFace dataset download"]
+
 ## Summary
 
-total: 14
-passed: 10
+total: 17
+passed: 13
 issues: 1
 pending: 0
 skipped: 3
@@ -158,8 +172,8 @@ skipped: 3
   debug_session: ".planning/debug/hf-inspect-failed.md"
 
 - truth: "HuggingFace dataset appears once in list after download"
-  status: failed
-  reason: "User reported: dataset shows up twice in the list"
+  status: resolved
+  reason: "Round 4: dataset showed up twice. Fixed by 03-08 (memoized onClose, sync setTimeout, INSERT OR REPLACE, UNIQUE INDEX). Round 5: pass."
   severity: major
   test: 14
   root_cause: "Three interacting bugs: (1) Unstable onClose prop (inline arrow in DatasetRegistryPanel.tsx:212) creates new ref every render. (2) Async setTimeout callback in HubDatasetSearchModal.tsx:435-437 splits React batching — re-render between batches fires a second timer that calls loadDatasetFolder again. (3) No UNIQUE constraint on root_path in datasets table and no dedup in insert logic."
@@ -179,8 +193,8 @@ skipped: 3
   debug_session: ".planning/debug/hf-dataset-appears-twice.md"
 
 - truth: "Clicking a dataset in the list changes the active dataset and updates the UI"
-  status: failed
-  reason: "User reported: clicking on a dataset in the list does not change the active dataset or update the UI"
+  status: resolved
+  reason: "Round 4: clicking had no effect. Fixed by 03-08 (optimistic setSelectedDatasetId before sidecar call). Round 5: pass."
   severity: major
   test: 14
   root_cause: "selectDataset changed from sync to async in useDatasetRegistry.ts:61-78. The await sidecarPost('/datasets/inspect', ...) call blocks before setSelectedDatasetId(id). The inspect call re-parses the full dataset (heavy for HF datasets). No fetch timeout. UI state update gated behind multi-second network round-trip."
@@ -196,8 +210,8 @@ skipped: 3
   debug_session: ".planning/debug/select-dataset-no-update.md"
 
 - truth: "Sidecar stays connected during HuggingFace dataset download"
-  status: failed
-  reason: "User reported: sidecar appears to disconnect during download"
+  status: resolved
+  reason: "Round 4: SSE stream dropped during download. Fixed by 03-09 (heartbeat timer, sync def inspect, retryCount reset). Round 5: pass."
   severity: major
   test: 14
   root_cause: "Compound issue: (1) SSE stream starvation — only 3 events sent across entire download, load_dataset() blocks for minutes with zero events, browser/OS closes idle SSE after 45-120s. (2) Blocking sync calls in async def handlers (hub_datasets.py:278-360, datasets.py:85) freeze the entire event loop. (3) Frontend retry counter in useDownloadProgress.ts:144-188 never resets on successful events — 3 transient blips permanently kill the stream."
