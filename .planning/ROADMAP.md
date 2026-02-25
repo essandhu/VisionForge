@@ -112,9 +112,14 @@ and an interactive confusion matrix when done.
   3. User can view mAP, IoU, accuracy, precision, recall, and F1 scores for a completed run
   4. User can view a per-class performance table sortable by any metric, with a bar chart breakdown
   5. User can click a cell in an interactive confusion matrix and see the samples responsible for that cell
-**Plans**: TBD
+**Plans:** 5 plans
 
-Plans: TBD
+Plans:
+- [ ] 04-01-PLAN.md -- Backend infrastructure: runs SQLite migration, Rust Tauri commands, sidecar router, TypeScript types, npm/pip deps
+- [ ] 04-02-PLAN.md -- Inference engine: format-agnostic model loading, dataset iteration, torchmetrics computation, cancel token, SSE events
+- [ ] 04-03-PLAN.md -- Run setup + progress UI: model/dataset selection form, live progress dashboard, floating indicator, App.tsx benchmark tab
+- [ ] 04-04-PLAN.md -- Metrics results dashboard: run metadata header, metric stat cards, per-class sortable table + recharts bar chart
+- [ ] 04-05-PLAN.md -- Confusion matrix: react-konva interactive canvas, cell click drill-down panel, wiring into results view
 
 ### Phase 5: Results and Error Analysis
 **Goal**: Users can drill into benchmark results to find exactly which predictions failed,
@@ -198,7 +203,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9
 | 1. Foundation | 7/7 | Complete   | 2026-02-19 |
 | 2. Model Registry | 7/7 | Complete   | 2026-02-19 |
 | 3. Dataset Registry | 9/9 | Complete   | 2026-02-23 |
-| 4. Benchmark Execution | 0/TBD | Not started | - |
+| 4. Benchmark Execution | 0/5 | Not started | - |
 | 5. Results and Error Analysis | 0/TBD | Not started | - |
 | 6. Comparison | 0/TBD | Not started | - |
 | 7. Interpretability | 0/TBD | Not started | - |
