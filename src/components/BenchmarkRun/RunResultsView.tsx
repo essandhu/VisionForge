@@ -1,7 +1,10 @@
+import { useState } from "react";
 import type { Run, RunMetrics } from "../../lib/runs";
 import { formatDuration } from "../../lib/runs";
 import { PerClassTable } from "./PerClassTable";
 import { PerClassBarChart } from "./PerClassBarChart";
+import { ConfusionMatrix } from "./ConfusionMatrix";
+import { CellDrilldownPanel } from "./CellDrilldownPanel";
 
 interface RunResultsViewProps {
   run: Run;
@@ -108,6 +111,11 @@ function MetricsSection({ metrics, taskType }: { metrics: RunMetrics; taskType: 
 // ---------------------------------------------------------------------------
 
 export function RunResultsView({ run, modelName, datasetName }: RunResultsViewProps) {
+  const [selectedCell, setSelectedCell] = useState<{
+    trueClass: number;
+    predClass: number;
+  } | null>(null);
+
   const startedAt = new Date(run.started_at).toLocaleString(undefined, {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -115,6 +123,9 @@ export function RunResultsView({ run, modelName, datasetName }: RunResultsViewPr
 
   const isPartial = run.status === 'cancelled';
   const partialPct = Math.round(run.progress * 100);
+
+  // Class names for confusion matrix — derived from per_class data
+  const classNames = run.per_class.map((pc) => pc.class_name);
 
   return (
     <div className="flex flex-col h-full overflow-y-auto bg-gray-950">
@@ -201,15 +212,53 @@ export function RunResultsView({ run, modelName, datasetName }: RunResultsViewPr
         </div>
 
         {/* ----------------------------------------------------------------
-            Section 4 — Confusion Matrix placeholder (Plan 05)
+            Section 4 — Confusion Matrix (interactive canvas)
         ---------------------------------------------------------------- */}
         <div id="confusion-matrix-slot">
           <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
             Confusion Matrix
+            {run.confusion_matrix.length > 0 && (
+              <span className="normal-case ml-2 text-gray-600 font-normal">
+                ({run.confusion_matrix.length} classes)
+              </span>
+            )}
           </h3>
-          <div className="flex items-center justify-center h-32 bg-gray-900 border border-gray-800 rounded-xl text-sm text-gray-600 border-dashed">
-            Confusion matrix will appear here
-          </div>
+
+          {run.task_type === 'detection' ? (
+            /* Detection runs don't produce a confusion matrix */
+            <div className="flex items-center justify-center h-24 text-sm text-gray-500 bg-gray-900 border border-gray-800 rounded-xl px-6 text-center">
+              Confusion matrix is available for classification tasks. Detection tasks use mAP metrics above.
+            </div>
+          ) : run.confusion_matrix.length === 0 ? (
+            /* Classification run with no matrix data yet */
+            <div className="flex items-center justify-center h-32 bg-gray-900 border border-gray-800 rounded-xl text-sm text-gray-600 border-dashed">
+              No confusion matrix data available
+            </div>
+          ) : (
+            /* Classification run with matrix data */
+            <div className="bg-gray-900 border border-gray-800 rounded-xl p-4 relative overflow-hidden">
+              <ConfusionMatrix
+                matrix={run.confusion_matrix}
+                classNames={classNames}
+                onCellClick={(trueClass, predClass) =>
+                  setSelectedCell({ trueClass, predClass })
+                }
+                selectedCell={selectedCell}
+              />
+              {selectedCell !== null && (
+                <CellDrilldownPanel
+                  trueClass={selectedCell.trueClass}
+                  predClass={selectedCell.predClass}
+                  className={{
+                    true: classNames[selectedCell.trueClass] ?? `Class ${selectedCell.trueClass}`,
+                    pred: classNames[selectedCell.predClass] ?? `Class ${selectedCell.predClass}`,
+                  }}
+                  predictions={run.predictions}
+                  onClose={() => setSelectedCell(null)}
+                />
+              )}
+            </div>
+          )}
         </div>
 
       </div>
