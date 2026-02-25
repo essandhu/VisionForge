@@ -7,11 +7,17 @@ import { ModelRegistryPanel } from "./components/ModelRegistry/ModelRegistryPane
 import { ModelDetail } from "./components/ModelRegistry/ModelDetail";
 import { DatasetRegistryPanel } from "./components/DatasetRegistry/DatasetRegistryPanel";
 import { DatasetDetail } from "./components/DatasetRegistry/DatasetDetail";
+import { RunSetupPanel } from "./components/BenchmarkRun/RunSetupPanel";
+import { RunProgressDashboard } from "./components/BenchmarkRun/RunProgressDashboard";
+import { FloatingRunIndicator } from "./components/BenchmarkRun/FloatingRunIndicator";
 import { useSidecarHealth } from "./hooks/useSidecarHealth";
 import { useModelRegistry } from "./hooks/useModelRegistry";
 import { useDatasetRegistry } from "./hooks/useDatasetRegistry";
+import { useRunProgress } from "./hooks/useRunProgress";
+import { useRunRegistry } from "./hooks/useRunRegistry";
+import { updateRunStatus } from "./lib/runs";
 
-type SidebarTab = 'models' | 'datasets';
+type SidebarTab = 'models' | 'datasets' | 'benchmark';
 
 function App() {
   const [devConsoleOpen, setDevConsoleOpen] = useState(false);
@@ -35,6 +41,102 @@ function App() {
     removeDataset,
   } = useDatasetRegistry();
 
+  // Run registry — CRUD state for all runs
+  const {
+    runs,
+    loading: _runsLoading,
+    activeRunId,
+    selectedRunId,
+    startBenchmarkRun,
+    cancelRun,
+    selectRun,
+    deleteRunEntry: _deleteRunEntry,
+    refreshRuns,
+    setActiveRunId,
+  } = useRunRegistry(models, datasets);
+
+  // SSE progress hook — hoisted to App root to avoid duplicate connections
+  const runProgress = useRunProgress(activeRunId);
+
+  // When run completes: persist metrics to SQLite, refresh list, auto-navigate
+  useEffect(() => {
+    if (runProgress.status === 'complete' && activeRunId) {
+      const {
+        finalMetrics,
+        perClass,
+        confusionMatrix,
+        predictions,
+        durationSecs,
+      } = runProgress;
+
+      // Persist results to SQLite BEFORE navigating — without this,
+      // getRun(id) returns the stub row with empty metrics
+      updateRunStatus(
+        activeRunId,
+        'complete',
+        finalMetrics ?? {},
+        perClass ?? [],
+        confusionMatrix ?? [],
+        predictions ?? [],
+        durationSecs,
+      )
+        .then(() => refreshRuns())
+        .then(() => {
+          // Auto-navigate if user is on benchmark tab, otherwise FloatingRunIndicator
+          // will show "Run Complete" and user clicks to navigate
+          const runId = activeRunId;
+          setActiveRunId(null);
+          selectRun(runId);
+          if (activeTab === 'benchmark') {
+            // Already on benchmark tab — selectedRunId drives results view
+          } else {
+            // FloatingRunIndicator shows "Run Complete — View Results"
+            // Clicking will call the onClick which sets activeTab='benchmark'
+          }
+        })
+        .catch((err) => {
+          console.error('[App] Failed to persist run results:', err);
+          // Still clear active run to prevent hung state
+          setActiveRunId(null);
+        });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runProgress.status, activeRunId]);
+
+  // When run is cancelled: persist partial results to SQLite
+  useEffect(() => {
+    if (runProgress.status === 'cancelled' && activeRunId) {
+      const {
+        finalMetrics,
+        perClass,
+        confusionMatrix,
+        predictions,
+        durationSecs,
+      } = runProgress;
+
+      updateRunStatus(
+        activeRunId,
+        'cancelled',
+        finalMetrics ?? {},
+        perClass ?? [],
+        confusionMatrix ?? [],
+        predictions ?? [],
+        durationSecs,
+      )
+        .then(() => refreshRuns())
+        .then(() => {
+          const runId = activeRunId;
+          setActiveRunId(null);
+          selectRun(runId);
+        })
+        .catch((err) => {
+          console.error('[App] Failed to persist cancelled run results:', err);
+          setActiveRunId(null);
+        });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runProgress.status, activeRunId]);
+
   // Global keyboard shortcut: Ctrl+Shift+D toggles the developer console
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -55,8 +157,22 @@ function App() {
     ? datasets.find((d) => d.id === selectedDatasetId) ?? null
     : null;
 
+  // The active run record (for RunProgressDashboard)
+  const activeRun = activeRunId ? runs.find((r) => r.id === activeRunId) ?? null : null;
+
   function handleRemoveModel(id: string) {
     removeModel(id);
+  }
+
+  function handleCancelRun() {
+    if (activeRunId) {
+      void cancelRun(activeRunId);
+    }
+  }
+
+  function handleFloatingIndicatorClick() {
+    setActiveTab('benchmark');
+    // If run is complete, selectedRunId is already set by the useEffect above
   }
 
   // Determine what to show in the main panel
@@ -78,14 +194,67 @@ function App() {
         />
       );
     }
+    if (activeTab === 'benchmark') {
+      // Priority 1: active run in progress — show live dashboard
+      if (activeRunId && activeRun) {
+        return (
+          <RunProgressDashboard
+            progress={runProgress}
+            run={activeRun}
+            onCancel={handleCancelRun}
+            onViewResults={() => {
+              // Results view is Plan 04 — for now just stay on dashboard
+              // selectedRunId is already set by the useEffect on completion
+            }}
+          />
+        );
+      }
+      // Priority 2: selected completed/cancelled run — placeholder for Plan 04
+      if (selectedRunId) {
+        const selectedRun = runs.find((r) => r.id === selectedRunId);
+        return (
+          <div className="h-full flex flex-col items-center justify-center bg-gray-950 text-gray-400">
+            <p className="text-sm font-medium">Results View</p>
+            <p className="text-xs mt-1">
+              {selectedRun ? selectedRun.display_name : 'Run results'}
+            </p>
+            <p className="text-xs mt-3 text-gray-600">
+              Full results view coming in Plan 04-04
+            </p>
+            <button
+              onClick={() => selectRun(null)}
+              className="mt-4 text-xs text-blue-400 hover:text-blue-300 transition-colors"
+            >
+              Back to run setup
+            </button>
+          </div>
+        );
+      }
+      // Default: run setup panel
+      return (
+        <RunSetupPanel
+          models={models}
+          datasets={datasets}
+          onStartRun={async (modelId, datasetId, displayName, batchSize, device) => {
+            const run = await startBenchmarkRun(modelId, datasetId, displayName, batchSize, device);
+            // Stay on benchmark tab — RunProgressDashboard renders automatically
+            return run;
+          }}
+        />
+      );
+    }
     return <StatusDashboard health={health} />;
   }
+
+  // Show floating indicator when there's an active run and user is NOT on benchmark tab
+  const showFloatingIndicator = activeRunId !== null && activeTab !== 'benchmark';
+  const activeRunRecord = activeRunId ? runs.find((r) => r.id === activeRunId) ?? null : null;
 
   return (
     // h-screen = exactly viewport height (no page-level scroll); pb-8 clears fixed StatusBar
     <div className="flex flex-col h-screen bg-gray-950 text-gray-100 pb-8">
       <Group orientation="horizontal" className="flex-1 min-h-0">
-        {/* Left sidebar: tabbed Models/Datasets — 25% default, 280px min (fits toolbar buttons), 40% max */}
+        {/* Left sidebar: tabbed Models/Datasets/Benchmark — 25% default, 280px min, 40% max */}
         <Panel defaultSize="25%" minSize="280px" maxSize="40%">
           <div className="flex flex-col h-full">
             {/* Tab bar */}
@@ -110,6 +279,23 @@ function App() {
               >
                 Datasets
               </button>
+              <button
+                onClick={() => setActiveTab('benchmark')}
+                className={`flex-1 text-xs font-medium transition-colors border-b-2 relative ${
+                  activeTab === 'benchmark'
+                    ? 'text-white border-blue-500'
+                    : 'text-gray-400 border-transparent hover:text-gray-200'
+                }`}
+              >
+                Runs
+                {/* Pulsing dot when there's an active run */}
+                {activeRunId && activeTab !== 'benchmark' && (
+                  <span className="absolute top-1.5 right-1.5 flex h-1.5 w-1.5">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-blue-500" />
+                  </span>
+                )}
+              </button>
             </div>
 
             {/* Conditional panel rendering */}
@@ -123,7 +309,7 @@ function App() {
                   onLoadModelFile={loadModelFile}
                   onRemoveModel={removeModel}
                 />
-              ) : (
+              ) : activeTab === 'datasets' ? (
                 <DatasetRegistryPanel
                   datasets={datasets}
                   loading={datasetsLoading}
@@ -132,6 +318,44 @@ function App() {
                   onLoadDatasetFolder={loadDatasetFolder}
                   onRemoveDataset={removeDataset}
                 />
+              ) : (
+                // Benchmark tab sidebar: run list (future) or empty state
+                <div className="flex flex-col h-full overflow-y-auto p-3">
+                  {runs.length === 0 ? (
+                    <p className="text-xs text-gray-600 text-center mt-6">
+                      No runs yet. Start a benchmark to see history here.
+                    </p>
+                  ) : (
+                    <div className="space-y-1">
+                      {runs.map((r) => (
+                        <button
+                          key={r.id}
+                          onClick={() => {
+                            if (r.id !== activeRunId) selectRun(r.id);
+                          }}
+                          className={`w-full text-left px-3 py-2 rounded text-xs transition-colors ${
+                            r.id === selectedRunId || r.id === activeRunId
+                              ? 'bg-gray-800 text-white'
+                              : 'text-gray-400 hover:bg-gray-800 hover:text-gray-200'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate font-medium">{r.display_name}</span>
+                            <span className={`text-xs shrink-0 ${
+                              r.status === 'complete' ? 'text-green-400' :
+                              r.status === 'running' ? 'text-blue-400' :
+                              r.status === 'cancelled' ? 'text-amber-400' :
+                              'text-red-400'
+                            }`}>
+                              {r.status}
+                            </span>
+                          </div>
+                          <div className="text-gray-600 mt-0.5">{r.task_type} · {r.device}</div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           </div>
@@ -147,6 +371,15 @@ function App() {
           </div>
         </Panel>
       </Group>
+
+      {/* Floating run indicator — shown when active run and not on benchmark tab */}
+      {showFloatingIndicator && activeRunRecord && (
+        <FloatingRunIndicator
+          progress={runProgress}
+          runName={activeRunRecord.display_name}
+          onClick={handleFloatingIndicatorClick}
+        />
+      )}
 
       {/* DevConsole is always mounted (collects events even when hidden) */}
       <DevConsole
