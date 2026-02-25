@@ -32,10 +32,10 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 def _get_dataset_cache() -> dict:
-    """Import the dataset inspector cache lazily to avoid circular imports."""
+    """Import the router-level dataset cache lazily to avoid circular imports."""
     try:
-        from sidecar.services.dataset_inspector import _dataset_cache  # type: ignore[attr-defined]
-        return _dataset_cache
+        from sidecar.routers.datasets import _datasets_cache  # noqa: PLC0415
+        return _datasets_cache
     except (ImportError, AttributeError):
         return {}
 
@@ -373,7 +373,29 @@ def _build_dataset_loader(
     if dataset_format == "imagenet":
         import torchvision.datasets as D
 
-        dataset = D.ImageFolder(root=dataset_root_path, transform=transform)
+        # Only pass subdirectories that contain image files as classes.
+        # Directories like ann/ (annotation dirs) contain no images and cause
+        # ImageFolder to raise "Found no valid file for the classes <name>".
+        root_p = Path(dataset_root_path)
+        _IMAGE_EXTS_SET = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".ppm",
+                           ".pgm", ".tif", ".tiff"}
+        class_dirs = sorted(
+            d.name for d in root_p.iterdir()
+            if d.is_dir() and any(
+                f.suffix.lower() in _IMAGE_EXTS_SET for f in d.iterdir() if f.is_file()
+            )
+        )
+
+        # Subclass ImageFolder to override find_classes() with the filtered list.
+        # This prevents ImageFolder from scanning annotation dirs (e.g. ann/) and
+        # raising "Found no valid file for the classes ann" during __init__.
+        class _FilteredImageFolder(D.ImageFolder):
+            def find_classes(self, directory: str) -> tuple[list[str], dict[str, int]]:  # type: ignore[override]
+                classes = class_dirs
+                class_to_idx = {c: i for i, c in enumerate(classes)}
+                return classes, class_to_idx
+
+        dataset = _FilteredImageFolder(root=dataset_root_path, transform=transform)
         collate_fn = None
 
     elif dataset_format in ("coco", "voc"):
