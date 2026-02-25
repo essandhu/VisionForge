@@ -1,9 +1,9 @@
 ---
-status: diagnosed
+status: resolved
 phase: 04-benchmark-execution
 source: 04-01-SUMMARY.md, 04-02-SUMMARY.md, 04-03-SUMMARY.md, 04-04-SUMMARY.md, 04-05-SUMMARY.md, 04-06-SUMMARY.md
 started: 2026-02-25T21:10:00Z
-updated: 2026-02-25T21:25:00Z
+updated: 2026-02-25T23:00:00Z
 ---
 
 ## Current Test
@@ -80,7 +80,7 @@ skipped: 9
 ## Gaps
 
 - truth: "User can start a benchmark run by selecting a model and dataset — inference begins successfully"
-  status: failed
+  status: resolved
   reason: "User reported: run fails immediately with Inference failed -- Found no valid file for the classes ann. Supported extensions are: .jpg, .jpeg, .png, .ppm, .bmp, .pgm, .tif, .tiff, .webp. When checking previously loaded datasets, count is accurate but no samples found is shown"
   severity: blocker
   test: 1
@@ -99,7 +99,7 @@ skipped: 9
   debug_session: ".planning/debug/benchmark-ann-imagefolder-error.md"
 
 - truth: "Failed/errored run shows correct error status in the run history list"
-  status: failed
+  status: resolved
   reason: "User reported: failed run is still shown in list with status running"
   severity: major
   test: 6
