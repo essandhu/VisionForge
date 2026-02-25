@@ -9,3 +9,5 @@ safetensors>=0.4.0
 huggingface_hub>=0.26.0
 datasets>=2.0.0
 Pillow>=10.0.0
+torchmetrics>=1.8.0
+torchvision>=0.15.0

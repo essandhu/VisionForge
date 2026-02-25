@@ -1,6 +1,7 @@
 mod datasets;
 mod db;
 mod models;
+mod runs;
 mod sidecar;
 
 use std::sync::{Arc, Mutex};
@@ -69,6 +70,11 @@ pub fn run() {
             datasets::load_dataset,
             datasets::list_datasets,
             datasets::delete_dataset,
+            runs::start_run,
+            runs::list_runs,
+            runs::get_run,
+            runs::delete_run,
+            runs::update_run_status,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
