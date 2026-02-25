@@ -236,8 +236,9 @@ function App() {
             run={activeRun}
             onCancel={handleCancelRun}
             onViewResults={() => {
-              // Results view is Plan 04 — for now just stay on dashboard
-              // selectedRunId is already set by the useEffect on completion
+              const runId = activeRunId;
+              setActiveRunId(null);
+              if (runId) selectRun(runId);
             }}
           />
         );
@@ -344,42 +345,55 @@ function App() {
                   onRemoveDataset={removeDataset}
                 />
               ) : (
-                // Benchmark tab sidebar: run list (future) or empty state
-                <div className="flex flex-col h-full overflow-y-auto p-3">
-                  {runs.length === 0 ? (
-                    <p className="text-xs text-gray-600 text-center mt-6">
-                      No runs yet. Start a benchmark to see history here.
-                    </p>
-                  ) : (
-                    <div className="space-y-1">
-                      {runs.map((r) => (
-                        <button
-                          key={r.id}
-                          onClick={() => {
-                            if (r.id !== activeRunId) selectRun(r.id);
-                          }}
-                          className={`w-full text-left px-3 py-2 rounded text-xs transition-colors ${
-                            r.id === selectedRunId || r.id === activeRunId
-                              ? 'bg-gray-800 text-white'
-                              : 'text-gray-400 hover:bg-gray-800 hover:text-gray-200'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="truncate font-medium">{r.display_name}</span>
-                            <span className={`text-xs shrink-0 ${
-                              r.status === 'complete' ? 'text-green-400' :
-                              r.status === 'running' ? 'text-blue-400' :
-                              r.status === 'cancelled' ? 'text-amber-400' :
-                              'text-red-400'
-                            }`}>
-                              {r.status}
-                            </span>
-                          </div>
-                          <div className="text-gray-600 mt-0.5">{r.task_type} · {r.device}</div>
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                // Benchmark tab sidebar: New Run button + run list
+                <div className="flex flex-col h-full">
+                  {/* New Run button — always visible at top */}
+                  <div className="p-3 border-b border-gray-800">
+                    <button
+                      onClick={() => selectRun(null)}
+                      className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white rounded transition-colors"
+                    >
+                      <span className="text-sm leading-none">+</span>
+                      New Run
+                    </button>
+                  </div>
+                  {/* Existing runs list */}
+                  <div className="flex-1 overflow-y-auto p-3">
+                    {runs.length === 0 ? (
+                      <p className="text-xs text-gray-600 text-center mt-6">
+                        No runs yet. Start a benchmark to see history here.
+                      </p>
+                    ) : (
+                      <div className="space-y-1">
+                        {runs.map((r) => (
+                          <button
+                            key={r.id}
+                            onClick={() => {
+                              if (r.id !== activeRunId) selectRun(r.id);
+                            }}
+                            className={`w-full text-left px-3 py-2 rounded text-xs transition-colors ${
+                              r.id === selectedRunId || r.id === activeRunId
+                                ? 'bg-gray-800 text-white'
+                                : 'text-gray-400 hover:bg-gray-800 hover:text-gray-200'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="truncate font-medium">{r.display_name}</span>
+                              <span className={`text-xs shrink-0 ${
+                                r.status === 'complete' ? 'text-green-400' :
+                                r.status === 'running' ? 'text-blue-400' :
+                                r.status === 'cancelled' ? 'text-amber-400' :
+                                'text-red-400'
+                              }`}>
+                                {r.status}
+                              </span>
+                            </div>
+                            <div className="text-gray-600 mt-0.5">{r.task_type} · {r.device}</div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
