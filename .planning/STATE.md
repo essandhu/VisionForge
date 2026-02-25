@@ -8,7 +8,7 @@ progress:
   total_phases: 4
   completed_phases: 3
   total_plans: 28
-  completed_plans: 26
+  completed_plans: 27
 ---
 
 # Project State
@@ -18,16 +18,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-02-18)
 
 **Core value:** Engineers can load any vision model, run it against any dataset, and immediately see where it succeeds, where it fails, why it fails, and how it performs operationally — all in one beautiful, local tool.
-**Current focus:** Phase 4 (Benchmark Execution) — Plan 03 complete: Run Setup and Progress UI with SSE hook, 3-tier progress dashboard, floating indicator, App.tsx 3-tab benchmark integration
+**Current focus:** Phase 4 (Benchmark Execution) — Plan 04 complete: RunResultsView metrics dashboard, PerClassTable, PerClassBarChart, App.tsx wired to show full results for completed/cancelled runs
 
 ## Current Position
 
 Phase: 4 of 9 (Benchmark Execution)
-Plan: 3 of 5 in current phase (complete — benchmark run UI done)
-Status: Phase 04-03 complete — useRunProgress SSE hook, useRunRegistry CRUD hook, RunSetupPanel, RunProgressDashboard (3-tier), FloatingRunIndicator, App.tsx wired with completion/cancel SQLite persistence
-Last activity: 2026-02-25 — Plan 04-03 complete: 5 new files (2 hooks, 3 components), App.tsx extended to 3 tabs with benchmark run wiring
+Plan: 4 of 5 in current phase (complete — metrics results dashboard done)
+Status: Phase 04-04 complete — RunResultsView (4-section dashboard), PerClassTable (sortable), PerClassBarChart (Recharts horizontal), App.tsx placeholder replaced with RunResultsView
+Last activity: 2026-02-25 — Plan 04-04 complete: 3 new files (RunResultsView, PerClassTable, PerClassBarChart), App.tsx updated
 
-Progress: [████████░░] 49%
+Progress: [████████░░] 51%
 
 ## Performance Metrics
 
@@ -53,6 +53,7 @@ Progress: [████████░░] 49%
 | Phase 04-benchmark-execution P01 | 5 | 2 tasks | 8 files |
 | Phase 04-benchmark-execution P02 | 5 | 2 tasks | 2 files |
 | Phase 04-benchmark-execution P03 | 4 | 2 tasks | 6 files |
+| Phase 04-benchmark-execution P04 | 4 | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -147,6 +148,8 @@ Recent decisions affecting current work:
 - [04-02]: Per-sample predictions capped at 10000 — prevents SQLite payload bloat; drill-down queries filter stored predictions by (true_class, pred_class) on demand
 - [Phase 04-benchmark-execution]: useRunProgress hoisted to App.tsx root alongside useRunRegistry to avoid duplicate SSE connections for FloatingRunIndicator and RunProgressDashboard
 - [Phase 04-benchmark-execution]: Completion effect calls updateRunStatus BEFORE selectRun — prevents Plan 04 results view from getting stub row with empty metrics from getRun()
+- [04-04]: Recharts 3.x Bar onClick uses BarRectangleItem (not BarChart onClick MouseHandlerDataParam) — activePayload removed from CategoricalChartFunc in v3; use Bar's own onClick prop with .payload for data row access
+- [04-04]: Sticky header + scrollable body table: use separate thead table (sticky) above overflow-y-auto div containing tbody table — enables sticky column headers without CSS position limitations
 
 ### Pending Todos
 
@@ -163,5 +166,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-25
-Stopped at: Completed 04-03-PLAN.md (benchmark run UI: useRunProgress SSE hook, useRunRegistry CRUD, RunSetupPanel, RunProgressDashboard 3-tier, FloatingRunIndicator, App.tsx 3-tab wiring)
-Resume file: .planning/phases/04-benchmark-execution/ (04-04-PLAN.md next — RunResultsView: metrics summary, per-class breakdown, confusion matrix, sample drill-down)
+Stopped at: Completed 04-04-PLAN.md (metrics results dashboard: RunResultsView 4-section, PerClassTable sortable, PerClassBarChart Recharts horizontal, App.tsx wired)
+Resume file: .planning/phases/04-benchmark-execution/ (04-05-PLAN.md next — ConfusionMatrix component for the id="confusion-matrix-slot" placeholder)
