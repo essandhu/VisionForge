@@ -1,3 +1,16 @@
+---
+gsd_state_version: 1.0
+milestone: v1.0
+milestone_name: milestone
+status: unknown
+last_updated: "2026-02-25T20:14:27.623Z"
+progress:
+  total_phases: 4
+  completed_phases: 3
+  total_plans: 28
+  completed_plans: 26
+---
+
 # Project State
 
 ## Project Reference
@@ -5,14 +18,14 @@
 See: .planning/PROJECT.md (updated 2026-02-18)
 
 **Core value:** Engineers can load any vision model, run it against any dataset, and immediately see where it succeeds, where it fails, why it fails, and how it performs operationally — all in one beautiful, local tool.
-**Current focus:** Phase 4 (Benchmark Execution) — Plan 02 complete: format-agnostic inference engine with torchmetrics classification + detection metrics, cancel token, SSE progress events
+**Current focus:** Phase 4 (Benchmark Execution) — Plan 03 complete: Run Setup and Progress UI with SSE hook, 3-tier progress dashboard, floating indicator, App.tsx 3-tab benchmark integration
 
 ## Current Position
 
 Phase: 4 of 9 (Benchmark Execution)
-Plan: 2 of 5 in current phase (complete — inference engine done)
-Status: Phase 04-02 complete — sidecar/services/inference_engine.py: run_inference() worker, model loaders (TorchScript/state-dict/ONNX), dataset loaders (imagenet/coco/voc/huggingface), MetricCollection classification, MeanAveragePrecision + IntersectionOverUnion detection, per-batch SSE events, heartbeat timer, cancel token
-Last activity: 2026-02-25 — Plan 04-02 complete: sidecar/services/inference_engine.py (1025 lines), sidecar/requirements.txt (torchvision added)
+Plan: 3 of 5 in current phase (complete — benchmark run UI done)
+Status: Phase 04-03 complete — useRunProgress SSE hook, useRunRegistry CRUD hook, RunSetupPanel, RunProgressDashboard (3-tier), FloatingRunIndicator, App.tsx wired with completion/cancel SQLite persistence
+Last activity: 2026-02-25 — Plan 04-03 complete: 5 new files (2 hooks, 3 components), App.tsx extended to 3 tabs with benchmark run wiring
 
 Progress: [████████░░] 49%
 
@@ -30,15 +43,16 @@ Progress: [████████░░] 49%
 | 01-foundation | 7/7 | 18 min | 2.6 min |
 | 02-model-registry | 6/6 | 21 min | 3.5 min |
 | 03-dataset-registry | 9/9 | 31 min | 3.4 min |
-| 04-benchmark-execution | 2/5 | 10 min | 5.0 min |
+| 04-benchmark-execution | 3/5 | 14 min | 4.7 min |
 
 **Recent Trend:**
-- Last 5 plans: 04-02 (5 min), 04-01 (5 min), 03-09 (4 min), 03-07 (3 min), 03-06 (2 min)
+- Last 5 plans: 04-03 (4 min), 04-02 (5 min), 04-01 (5 min), 03-09 (4 min), 03-07 (3 min)
 - Trend: Stable
 
 *Updated after each plan completion*
 | Phase 04-benchmark-execution P01 | 5 | 2 tasks | 8 files |
 | Phase 04-benchmark-execution P02 | 5 | 2 tasks | 2 files |
+| Phase 04-benchmark-execution P03 | 4 | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -131,6 +145,8 @@ Recent decisions affecting current work:
 - [04-02]: metrics.compute() called ONCE at end of inference loop only — lightweight live accuracy ratio tracked per-batch manually; avoids 10-100x slowdown from MeanAveragePrecision full sort per batch (Research Pitfall 3)
 - [04-02]: HuggingFace dataset loader: Dataset.from_file(arrow) first, load_dataset("parquet") fallback, load_from_disk last — matches dataset_inspector.py Arrow-first loading pattern
 - [04-02]: Per-sample predictions capped at 10000 — prevents SQLite payload bloat; drill-down queries filter stored predictions by (true_class, pred_class) on demand
+- [Phase 04-benchmark-execution]: useRunProgress hoisted to App.tsx root alongside useRunRegistry to avoid duplicate SSE connections for FloatingRunIndicator and RunProgressDashboard
+- [Phase 04-benchmark-execution]: Completion effect calls updateRunStatus BEFORE selectRun — prevents Plan 04 results view from getting stub row with empty metrics from getRun()
 
 ### Pending Todos
 
@@ -147,5 +163,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-25
-Stopped at: Completed 04-02-PLAN.md (inference engine: run_inference() worker, model loaders, dataset loaders, torchmetrics classification + detection, SSE progress events, cancel token, heartbeat)
-Resume file: .planning/phases/04-benchmark-execution/ (04-03-PLAN.md next — benchmark run UI or runs router integration)
+Stopped at: Completed 04-03-PLAN.md (benchmark run UI: useRunProgress SSE hook, useRunRegistry CRUD, RunSetupPanel, RunProgressDashboard 3-tier, FloatingRunIndicator, App.tsx 3-tab wiring)
+Resume file: .planning/phases/04-benchmark-execution/ (04-04-PLAN.md next — RunResultsView: metrics summary, per-class breakdown, confusion matrix, sample drill-down)
