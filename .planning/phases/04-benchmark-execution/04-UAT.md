@@ -1,9 +1,9 @@
 ---
-status: complete
+status: diagnosed
 phase: 04-benchmark-execution
 source: 04-01-SUMMARY.md, 04-02-SUMMARY.md, 04-03-SUMMARY.md, 04-04-SUMMARY.md, 04-05-SUMMARY.md, 04-06-SUMMARY.md
 started: 2026-02-25T21:10:00Z
-updated: 2026-02-25T21:18:00Z
+updated: 2026-02-25T21:25:00Z
 ---
 
 ## Current Test
@@ -84,13 +84,29 @@ skipped: 9
   reason: "User reported: run fails immediately with Inference failed -- Found no valid file for the classes ann. Supported extensions are: .jpg, .jpeg, .png, .ppm, .bmp, .pgm, .tif, .tiff, .webp. When checking previously loaded datasets, count is accurate but no samples found is shown"
   severity: blocker
   test: 1
-  artifacts: []
-  missing: []
+  root_cause: "Three sub-bugs: (1) ImageFolder receives raw dataset root path containing non-class dirs like 'ann' — inference_engine.py line 376 passes dataset_root_path directly to D.ImageFolder(root=...) with no filtering. (2) _get_dataset_cache() in inference_engine.py line 37 imports '_dataset_cache' from dataset_inspector — that symbol doesn't exist; the real cache is '_datasets_cache' in routers/datasets.py, so coco/voc always re-parse from disk. (3) Sidecar's _datasets_cache is ephemeral in-memory dict — after restart, GET /datasets/{id}/samples returns 422, frontend shows 'no samples found' while count from SQLite is correct."
+  artifacts:
+    - path: "sidecar/services/inference_engine.py"
+      issue: "line 376: D.ImageFolder(root=dataset_root_path) with no guard against non-class subdirs like ann/"
+    - path: "sidecar/services/inference_engine.py"
+      issue: "line 37: imports _dataset_cache from dataset_inspector — wrong module and wrong variable name"
+    - path: "sidecar/routers/datasets.py"
+      issue: "line 21: _datasets_cache is ephemeral dict, not persisted across restarts"
+  missing:
+    - "ImageFolder needs to filter or receive a subdirectory that only contains class folders"
+    - "Cache import needs to reference correct module and variable name"
+    - "Dataset samples endpoint needs to re-inspect on cache miss instead of returning 422"
+  debug_session: ".planning/debug/benchmark-ann-imagefolder-error.md"
 
 - truth: "Failed/errored run shows correct error status in the run history list"
   status: failed
   reason: "User reported: failed run is still shown in list with status running"
   severity: major
   test: 6
-  artifacts: []
-  missing: []
+  root_cause: "App.tsx has useEffect handlers for runProgress.status === 'complete' and 'cancelled' that call updateRunStatus() to persist to SQLite and refreshRuns() to update the UI — but there is NO equivalent handler for runProgress.status === 'error'. The error status string is already in the type system (runs.ts, useRunProgress.ts, runs.rs) but App.tsx never acts on it."
+  artifacts:
+    - path: "src/App.tsx"
+      issue: "Missing useEffect for runProgress.status === 'error' — no updateRunStatus/refreshRuns/setActiveRunId(null) calls on error"
+  missing:
+    - "Add useEffect in App.tsx mirroring the 'cancelled' handler but for 'error' status"
+  debug_session: ".planning/debug/run-status-stuck-running.md"
