@@ -9,6 +9,7 @@ import { DatasetRegistryPanel } from "./components/DatasetRegistry/DatasetRegist
 import { DatasetDetail } from "./components/DatasetRegistry/DatasetDetail";
 import { RunSetupPanel } from "./components/BenchmarkRun/RunSetupPanel";
 import { RunProgressDashboard } from "./components/BenchmarkRun/RunProgressDashboard";
+import { RunResultsView } from "./components/BenchmarkRun/RunResultsView";
 import { FloatingRunIndicator } from "./components/BenchmarkRun/FloatingRunIndicator";
 import { useSidecarHealth } from "./hooks/useSidecarHealth";
 import { useModelRegistry } from "./hooks/useModelRegistry";
@@ -209,26 +210,18 @@ function App() {
           />
         );
       }
-      // Priority 2: selected completed/cancelled run — placeholder for Plan 04
+      // Priority 2: selected completed/cancelled run — full results view
       if (selectedRunId) {
         const selectedRun = runs.find((r) => r.id === selectedRunId);
-        return (
-          <div className="h-full flex flex-col items-center justify-center bg-gray-950 text-gray-400">
-            <p className="text-sm font-medium">Results View</p>
-            <p className="text-xs mt-1">
-              {selectedRun ? selectedRun.display_name : 'Run results'}
-            </p>
-            <p className="text-xs mt-3 text-gray-600">
-              Full results view coming in Plan 04-04
-            </p>
-            <button
-              onClick={() => selectRun(null)}
-              className="mt-4 text-xs text-blue-400 hover:text-blue-300 transition-colors"
-            >
-              Back to run setup
-            </button>
-          </div>
-        );
+        if (selectedRun) {
+          return (
+            <RunResultsView
+              run={selectedRun}
+              modelName={models.find((m) => m.id === selectedRun.model_id)?.display_name ?? 'Unknown Model'}
+              datasetName={datasets.find((d) => d.id === selectedRun.dataset_id)?.display_name ?? 'Unknown Dataset'}
+            />
+          );
+        }
       }
       // Default: run setup panel
       return (
