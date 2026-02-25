@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: unknown
-last_updated: "2026-02-25T21:06:34.427Z"
+last_updated: "2026-02-25T22:16:37.965Z"
 progress:
   total_phases: 4
-  completed_phases: 4
-  total_plans: 29
-  completed_plans: 29
+  completed_phases: 3
+  total_plans: 31
+  completed_plans: 30
 ---
 
 # Project State
@@ -18,14 +18,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-02-18)
 
 **Core value:** Engineers can load any vision model, run it against any dataset, and immediately see where it succeeds, where it fails, why it fails, and how it performs operationally — all in one beautiful, local tool.
-**Current focus:** Phase 4 (Benchmark Execution) — ALL 6 PLANS COMPLETE. Gap closure plan (04-06) wired dataset_id through _run_inference_worker to run_inference(), unblocking all four BENCH requirements.
+**Current focus:** Phase 4 (Benchmark Execution) — 8 PLANS COMPLETE (including gap closure plans 04-07 and 04-08). All UAT gaps closed.
 
 ## Current Position
 
-Phase: 4 of 9 (Benchmark Execution) — COMPLETE
-Plan: 6 of 6 in current phase (complete — dataset_id wiring gap closed, BENCH-01 through BENCH-04 unblocked)
-Status: Phase 04-06 complete — dataset_id wired from RunStartRequest through threading.Thread args to inference_engine.run_inference()
-Last activity: 2026-02-25 — Plan 04-06 complete: 1 file modified (sidecar/routers/runs.py), 3 one-line insertions
+Phase: 4 of 9 (Benchmark Execution) — COMPLETE (with gap closures)
+Plan: 8 of 8 in current phase (complete — error-status handler gap closed, UAT test 6 fixed)
+Status: Phase 04-08 complete — error useEffect in App.tsx persists 'error' to SQLite, refreshes run history, clears activeRunId
+Last activity: 2026-02-25 — Plan 04-08 complete: 1 file modified (src/App.tsx), 32-line insertion
 
 Progress: [██████████] 100% (Phase 04 complete)
 
@@ -56,6 +56,7 @@ Progress: [██████████] 100% (Phase 04 complete)
 | Phase 04-benchmark-execution P04 | 4 | 2 tasks | 4 files |
 | Phase 04-benchmark-execution P05 | 7 | 2 tasks | 3 files |
 | Phase 04-benchmark-execution P06 | 1 | 1 tasks | 1 files |
+| Phase 04-benchmark-execution P08 | 1 | 1 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -156,6 +157,7 @@ Recent decisions affecting current work:
 - [Phase 04-05]: classNames derived from run.per_class in RunResultsView — SamplePrediction stores only indices; per_class is indexed in class order and contains class_name strings, no extra prop threading needed
 - [Phase 04-05]: Konva tooltip Group uses listening={false} — prevents tooltip from capturing mouse events and causing cell hover flicker
 - [Phase 04-benchmark-execution]: No architectural decisions required — three targeted one-line insertions fix the positional argument mismatch between runs.py and inference_engine.run_inference()
+- [Phase 04-benchmark-execution]: No type change needed in runs.ts: Run['status'] already includes 'error' in the union type
 
 ### Pending Todos
 
@@ -172,5 +174,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-25
-Stopped at: Completed 04-06-PLAN.md (dataset_id wiring gap closed — BENCH-01 through BENCH-04 unblocked, Phase 04 fully complete)
-Resume file: .planning/ (Phase 04 done with gap closure — advance to next phase)
+Stopped at: Completed 04-08-PLAN.md (error-status handler gap closed — UAT test 6 fixed, all Phase 04 UAT gaps resolved)
+Resume file: .planning/ (Phase 04 fully complete with all gap closures — advance to next phase)
