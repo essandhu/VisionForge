@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: unknown
-last_updated: "2026-02-25T22:16:37.965Z"
+last_updated: "2026-02-25T22:18:48.011Z"
 progress:
   total_phases: 4
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 31
-  completed_plans: 30
+  completed_plans: 31
 ---
 
 # Project State
@@ -57,6 +57,7 @@ Progress: [██████████] 100% (Phase 04 complete)
 | Phase 04-benchmark-execution P05 | 7 | 2 tasks | 3 files |
 | Phase 04-benchmark-execution P06 | 1 | 1 tasks | 1 files |
 | Phase 04-benchmark-execution P08 | 1 | 1 tasks | 1 files |
+| Phase 04-benchmark-execution P07 | 3 | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -158,6 +159,8 @@ Recent decisions affecting current work:
 - [Phase 04-05]: Konva tooltip Group uses listening={false} — prevents tooltip from capturing mouse events and causing cell hover flicker
 - [Phase 04-benchmark-execution]: No architectural decisions required — three targeted one-line insertions fix the positional argument mismatch between runs.py and inference_engine.run_inference()
 - [Phase 04-benchmark-execution]: No type change needed in runs.ts: Run['status'] already includes 'error' in the union type
+- [Phase 04-benchmark-execution]: _FilteredImageFolder subclass overrides find_classes() to filter annotation dirs from ImageNet class discovery, preventing ImageFolder raising 'Found no valid file' before construction
+- [Phase 04-benchmark-execution]: root_path optional query param on list_samples endpoint triggers re-inspection on cache miss after sidecar restart
 
 ### Pending Todos
 
@@ -174,5 +177,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-25
-Stopped at: Completed 04-08-PLAN.md (error-status handler gap closed — UAT test 6 fixed, all Phase 04 UAT gaps resolved)
+Stopped at: Completed 04-07-PLAN.md (inference sub-bugs fixed: cache import, ImageFolder annotation dir crash, samples cache-miss 422)
 Resume file: .planning/ (Phase 04 fully complete with all gap closures — advance to next phase)
