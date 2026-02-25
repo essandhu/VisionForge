@@ -10,6 +10,7 @@ interface RunResultsViewProps {
   run: Run;
   modelName: string;
   datasetName: string;
+  onNewRun?: () => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -110,7 +111,7 @@ function MetricsSection({ metrics, taskType }: { metrics: RunMetrics; taskType: 
 // Main component
 // ---------------------------------------------------------------------------
 
-export function RunResultsView({ run, modelName, datasetName }: RunResultsViewProps) {
+export function RunResultsView({ run, modelName, datasetName, onNewRun }: RunResultsViewProps) {
   const [selectedCell, setSelectedCell] = useState<{
     trueClass: number;
     predClass: number;
@@ -149,6 +150,15 @@ export function RunResultsView({ run, modelName, datasetName }: RunResultsViewPr
             </div>
             {/* Right: status + timing */}
             <div className="flex flex-col items-end gap-2 shrink-0 text-xs text-gray-500">
+              {onNewRun && (
+                <button
+                  onClick={onNewRun}
+                  className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white border border-gray-700 rounded transition-colors"
+                >
+                  <span className="text-sm leading-none">+</span>
+                  New Run
+                </button>
+              )}
               <StatusBadge status={run.status} />
               <span>{startedAt}</span>
               {run.duration_secs !== null && (

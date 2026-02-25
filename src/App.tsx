@@ -252,6 +252,7 @@ function App() {
               run={selectedRun}
               modelName={models.find((m) => m.id === selectedRun.model_id)?.display_name ?? 'Unknown Model'}
               datasetName={datasets.find((d) => d.id === selectedRun.dataset_id)?.display_name ?? 'Unknown Dataset'}
+              onNewRun={() => selectRun(null)}
             />
           );
         }
