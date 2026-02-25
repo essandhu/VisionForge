@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: unknown
-last_updated: "2026-02-25T20:14:27.623Z"
+last_updated: "2026-02-25T20:32:11.252Z"
 progress:
   total_phases: 4
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 28
-  completed_plans: 27
+  completed_plans: 28
 ---
 
 # Project State
@@ -18,16 +18,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-02-18)
 
 **Core value:** Engineers can load any vision model, run it against any dataset, and immediately see where it succeeds, where it fails, why it fails, and how it performs operationally — all in one beautiful, local tool.
-**Current focus:** Phase 4 (Benchmark Execution) — Plan 04 complete: RunResultsView metrics dashboard, PerClassTable, PerClassBarChart, App.tsx wired to show full results for completed/cancelled runs
+**Current focus:** Phase 4 (Benchmark Execution) — ALL 5 PLANS COMPLETE. ConfusionMatrix (react-konva), CellDrilldownPanel, RunResultsView fully featured (4-section dashboard), App.tsx wired end-to-end.
 
 ## Current Position
 
-Phase: 4 of 9 (Benchmark Execution)
-Plan: 4 of 5 in current phase (complete — metrics results dashboard done)
-Status: Phase 04-04 complete — RunResultsView (4-section dashboard), PerClassTable (sortable), PerClassBarChart (Recharts horizontal), App.tsx placeholder replaced with RunResultsView
-Last activity: 2026-02-25 — Plan 04-04 complete: 3 new files (RunResultsView, PerClassTable, PerClassBarChart), App.tsx updated
+Phase: 4 of 9 (Benchmark Execution) — COMPLETE
+Plan: 5 of 5 in current phase (complete — ConfusionMatrix + CellDrilldownPanel + RunResultsView fully featured)
+Status: Phase 04-05 complete — ConfusionMatrix react-konva canvas, CellDrilldownPanel drill-down panel, RunResultsView all 4 sections complete
+Last activity: 2026-02-25 — Plan 04-05 complete: 2 new files (ConfusionMatrix, CellDrilldownPanel), RunResultsView updated
 
-Progress: [████████░░] 51%
+Progress: [██████████] 100% (Phase 04 complete)
 
 ## Performance Metrics
 
@@ -54,6 +54,7 @@ Progress: [████████░░] 51%
 | Phase 04-benchmark-execution P02 | 5 | 2 tasks | 2 files |
 | Phase 04-benchmark-execution P03 | 4 | 2 tasks | 6 files |
 | Phase 04-benchmark-execution P04 | 4 | 2 tasks | 4 files |
+| Phase 04-benchmark-execution P05 | 7 | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -150,6 +151,9 @@ Recent decisions affecting current work:
 - [Phase 04-benchmark-execution]: Completion effect calls updateRunStatus BEFORE selectRun — prevents Plan 04 results view from getting stub row with empty metrics from getRun()
 - [04-04]: Recharts 3.x Bar onClick uses BarRectangleItem (not BarChart onClick MouseHandlerDataParam) — activePayload removed from CategoricalChartFunc in v3; use Bar's own onClick prop with .payload for data row access
 - [04-04]: Sticky header + scrollable body table: use separate thead table (sticky) above overflow-y-auto div containing tbody table — enables sticky column headers without CSS position limitations
+- [Phase 04-05]: CellDrilldownPanel uses absolute positioning inside relative overflow-hidden container on matrix card — avoids portal/z-index conflicts while keeping panel scoped to Section 4
+- [Phase 04-05]: classNames derived from run.per_class in RunResultsView — SamplePrediction stores only indices; per_class is indexed in class order and contains class_name strings, no extra prop threading needed
+- [Phase 04-05]: Konva tooltip Group uses listening={false} — prevents tooltip from capturing mouse events and causing cell hover flicker
 
 ### Pending Todos
 
@@ -160,11 +164,11 @@ None yet.
 - [Phase 1 - RESOLVED]: Rust toolchain confirmed working — cargo check passes as of 01-05 execution
 - [Phase 1 - RESOLVED]: Tauri v2 sidecar API confirmed working — tauri-plugin-shell v2 API verified functional during 01-05
 - [Phase 2 - RESOLVED]: HuggingFace hf_hub_download API verified working in 02-04
-- [Phase 4]: Verify TanStack Query custom Tauri IPC adapter pattern and react-konva React 19 compatibility
+- [Phase 4 - RESOLVED]: react-konva React 19 compatibility verified — react-konva@18.2.14 works correctly with the project's React setup; no issues encountered
 - [Phase 8]: Verify ONNX Runtime quantization Python API (`onnxruntime.quantization`) against current docs — API has evolved
 
 ## Session Continuity
 
 Last session: 2026-02-25
-Stopped at: Completed 04-04-PLAN.md (metrics results dashboard: RunResultsView 4-section, PerClassTable sortable, PerClassBarChart Recharts horizontal, App.tsx wired)
-Resume file: .planning/phases/04-benchmark-execution/ (04-05-PLAN.md next — ConfusionMatrix component for the id="confusion-matrix-slot" placeholder)
+Stopped at: Completed 04-05-PLAN.md (ConfusionMatrix canvas component, CellDrilldownPanel drill-down, RunResultsView fully feature-complete — Phase 04 complete)
+Resume file: .planning/ (Phase 04 done — advance to next phase)
