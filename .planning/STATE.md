@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-18)
 
 **Core value:** Engineers can load any vision model, run it against any dataset, and immediately see where it succeeds, where it fails, why it fails, and how it performs operationally — all in one beautiful, local tool.
-**Current focus:** Phase 3 (Dataset Registry) — COMPLETE (all UAT gaps closed including SSE reliability fixes), moving to Phase 4
+**Current focus:** Phase 4 (Benchmark Execution) — Plan 01 complete: runs table, Rust commands, sidecar SSE router, TypeScript types, and all dependencies installed
 
 ## Current Position
 
-Phase: 3 of 9 (Dataset Registry)
-Plan: 9 of 9 in current phase (complete — phase done, all UAT gaps closed including SSE reliability)
-Status: Phase 03-09 complete — SSE reliability: heartbeat keep-alive during load_dataset(), sync def inspect endpoint, retryCount reset on successful events
-Last activity: 2026-02-23 — Plan 03-09 complete: sidecar/routers/hub_datasets.py SSE heartbeat, sidecar/routers/datasets.py sync def inspect, src/hooks/useDownloadProgress.ts retryCount reset
+Phase: 4 of 9 (Benchmark Execution)
+Plan: 1 of 5 in current phase (complete — infrastructure layer done)
+Status: Phase 04-01 complete — SQLite runs table, 5 Rust commands, sidecar /runs/* SSE router, TypeScript Run/RunMetrics/PerClassMetric/SamplePrediction/RunProgressEvent types, torchmetrics/recharts/react-konva/konva installed
+Last activity: 2026-02-25 — Plan 04-01 complete: src-tauri/migrations/20260225000001_runs.sql, src-tauri/src/runs.rs, sidecar/routers/runs.py, src/lib/runs.ts
 
-Progress: [████████░░] 44%
+Progress: [████████░░] 47%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 15
-- Average duration: 2.7 min
-- Total execution time: 0.65 hours
+- Total plans completed: 16
+- Average duration: 2.8 min
+- Total execution time: 0.69 hours
 
 **By Phase:**
 
@@ -30,13 +30,14 @@ Progress: [████████░░] 44%
 | 01-foundation | 7/7 | 18 min | 2.6 min |
 | 02-model-registry | 6/6 | 21 min | 3.5 min |
 | 03-dataset-registry | 9/9 | 31 min | 3.4 min |
+| 04-benchmark-execution | 1/5 | 5 min | 5.0 min |
 
 **Recent Trend:**
-- Last 5 plans: 03-09 (4 min), 03-07 (3 min), 03-06 (2 min), 03-05 (3 min), 03-04 (5 min)
+- Last 5 plans: 04-01 (5 min), 03-09 (4 min), 03-07 (3 min), 03-06 (2 min), 03-05 (3 min)
 - Trend: Stable
 
 *Updated after each plan completion*
-| Phase 03-dataset-registry P08 | 3 | 2 tasks | 5 files |
+| Phase 04-benchmark-execution P01 | 5 | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -140,6 +141,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-02-23
-Stopped at: Completed 03-08-PLAN.md (gap closure: optimistic selectDataset, memoized onClose, synchronous setTimeout callback, SQL upsert — HF duplicate dataset + click-unresponsive fixes)
-Resume file: .planning/phases/03-dataset-registry/ (03-09-PLAN.md next — SSE reliability gap closure)
+Last session: 2026-02-25
+Stopped at: Completed 04-01-PLAN.md (runs table migration, Rust CRUD commands, sidecar SSE router, TypeScript types, torchmetrics/recharts/react-konva/konva deps)
+Resume file: .planning/phases/04-benchmark-execution/ (04-02-PLAN.md next — inference engine)

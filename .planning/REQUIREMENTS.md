@@ -32,8 +32,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Benchmarking
 
-- [ ] **BENCH-01**: User can run inference on a dataset with progress bar, ETA, and cancellation
-- [ ] **BENCH-02**: User can view standard metrics (mAP, IoU, accuracy, precision, recall, F1)
+- [x] **BENCH-01**: User can run inference on a dataset with progress bar, ETA, and cancellation
+- [x] **BENCH-02**: User can view standard metrics (mAP, IoU, accuracy, precision, recall, F1)
 - [ ] **BENCH-03**: User can view per-class performance breakdown (table + bar chart, sortable)
 - [ ] **BENCH-04**: User can view interactive confusion matrix with click-to-drill-down
 - [ ] **BENCH-05**: User can view worst predictions sorted by confidence/loss/IoU error
@@ -124,8 +124,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | DATA-03 | Phase 3 | Complete |
 | DATA-04 | Phase 3 | Complete |
 | DATA-05 | Phase 3 | Complete |
-| BENCH-01 | Phase 4 | Pending |
-| BENCH-02 | Phase 4 | Pending |
+| BENCH-01 | Phase 4 | Complete |
+| BENCH-02 | Phase 4 | Complete |
 | BENCH-03 | Phase 4 | Pending |
 | BENCH-04 | Phase 4 | Pending |
 | BENCH-05 | Phase 5 | Pending |
