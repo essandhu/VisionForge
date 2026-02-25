@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-18)
 
 **Core value:** Engineers can load any vision model, run it against any dataset, and immediately see where it succeeds, where it fails, why it fails, and how it performs operationally — all in one beautiful, local tool.
-**Current focus:** Phase 4 (Benchmark Execution) — Plan 01 complete: runs table, Rust commands, sidecar SSE router, TypeScript types, and all dependencies installed
+**Current focus:** Phase 4 (Benchmark Execution) — Plan 02 complete: format-agnostic inference engine with torchmetrics classification + detection metrics, cancel token, SSE progress events
 
 ## Current Position
 
 Phase: 4 of 9 (Benchmark Execution)
-Plan: 1 of 5 in current phase (complete — infrastructure layer done)
-Status: Phase 04-01 complete — SQLite runs table, 5 Rust commands, sidecar /runs/* SSE router, TypeScript Run/RunMetrics/PerClassMetric/SamplePrediction/RunProgressEvent types, torchmetrics/recharts/react-konva/konva installed
-Last activity: 2026-02-25 — Plan 04-01 complete: src-tauri/migrations/20260225000001_runs.sql, src-tauri/src/runs.rs, sidecar/routers/runs.py, src/lib/runs.ts
+Plan: 2 of 5 in current phase (complete — inference engine done)
+Status: Phase 04-02 complete — sidecar/services/inference_engine.py: run_inference() worker, model loaders (TorchScript/state-dict/ONNX), dataset loaders (imagenet/coco/voc/huggingface), MetricCollection classification, MeanAveragePrecision + IntersectionOverUnion detection, per-batch SSE events, heartbeat timer, cancel token
+Last activity: 2026-02-25 — Plan 04-02 complete: sidecar/services/inference_engine.py (1025 lines), sidecar/requirements.txt (torchvision added)
 
-Progress: [████████░░] 47%
+Progress: [████████░░] 49%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 16
+- Total plans completed: 17
 - Average duration: 2.8 min
-- Total execution time: 0.69 hours
+- Total execution time: 0.73 hours
 
 **By Phase:**
 
@@ -30,14 +30,15 @@ Progress: [████████░░] 47%
 | 01-foundation | 7/7 | 18 min | 2.6 min |
 | 02-model-registry | 6/6 | 21 min | 3.5 min |
 | 03-dataset-registry | 9/9 | 31 min | 3.4 min |
-| 04-benchmark-execution | 1/5 | 5 min | 5.0 min |
+| 04-benchmark-execution | 2/5 | 10 min | 5.0 min |
 
 **Recent Trend:**
-- Last 5 plans: 04-01 (5 min), 03-09 (4 min), 03-07 (3 min), 03-06 (2 min), 03-05 (3 min)
+- Last 5 plans: 04-02 (5 min), 04-01 (5 min), 03-09 (4 min), 03-07 (3 min), 03-06 (2 min)
 - Trend: Stable
 
 *Updated after each plan completion*
 | Phase 04-benchmark-execution P01 | 5 | 2 tasks | 8 files |
+| Phase 04-benchmark-execution P02 | 5 | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -126,6 +127,10 @@ Recent decisions affecting current work:
 - [Phase 03-dataset-registry]: Optimistic selectDataset: setSelectedDatasetId called first, sidecar fire-and-forget — UI responsiveness over cache warmth
 - [Phase 03-dataset-registry]: Promise.resolve wrap for onDownloadComplete: handles void|Promise<void> prop type without changing interface
 - [Phase 03-dataset-registry]: INSERT OR REPLACE in datasets.rs: upsert by PK prevents duplicate rows when same root_path/dataset_id redownloaded
+- [04-02]: SafeTensors inference raises ValueError — cannot run inference without architecture class; state-dict wrapper returns zero tensor with warning rather than crashing
+- [04-02]: metrics.compute() called ONCE at end of inference loop only — lightweight live accuracy ratio tracked per-batch manually; avoids 10-100x slowdown from MeanAveragePrecision full sort per batch (Research Pitfall 3)
+- [04-02]: HuggingFace dataset loader: Dataset.from_file(arrow) first, load_dataset("parquet") fallback, load_from_disk last — matches dataset_inspector.py Arrow-first loading pattern
+- [04-02]: Per-sample predictions capped at 10000 — prevents SQLite payload bloat; drill-down queries filter stored predictions by (true_class, pred_class) on demand
 
 ### Pending Todos
 
@@ -142,5 +147,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-25
-Stopped at: Completed 04-01-PLAN.md (runs table migration, Rust CRUD commands, sidecar SSE router, TypeScript types, torchmetrics/recharts/react-konva/konva deps)
-Resume file: .planning/phases/04-benchmark-execution/ (04-02-PLAN.md next — inference engine)
+Stopped at: Completed 04-02-PLAN.md (inference engine: run_inference() worker, model loaders, dataset loaders, torchmetrics classification + detection, SSE progress events, cancel token, heartbeat)
+Resume file: .planning/phases/04-benchmark-execution/ (04-03-PLAN.md next — benchmark run UI or runs router integration)
