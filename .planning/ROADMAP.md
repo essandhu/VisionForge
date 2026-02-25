@@ -22,7 +22,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Foundation** - Tauri shell, Python sidecar lifecycle, streaming IPC protocol, and SQLite schema (completed 2026-02-19)
 - [x] **Phase 2: Model Registry** - Load PyTorch, ONNX, SafeTensors, and HuggingFace Hub models with metadata inspection (UAT gap closure in progress) (completed 2026-02-19)
 - [x] **Phase 3: Dataset Registry** - Load COCO, VOC, ImageNet, and HuggingFace Datasets with browse-before-run preview (UAT gap closure in progress) (completed 2026-02-20)
-- [x] **Phase 4: Benchmark Execution** - Run inference with progress/cancellation, compute standard metrics, view confusion matrix (completed 2026-02-25)
+- [ ] **Phase 4: Benchmark Execution** - Run inference with progress/cancellation, compute standard metrics, view confusion matrix (UAT gap closure in progress)
 - [ ] **Phase 5: Results and Error Analysis** - Worst predictions, sample-level inspection, per-class breakdown, and export
 - [ ] **Phase 6: Comparison** - Model-vs-model and run-vs-run side-by-side comparison with dataset variation support
 - [ ] **Phase 7: Interpretability** - GradCAM heatmaps, saliency maps, and overlay rendering on predictions
@@ -112,7 +112,7 @@ and an interactive confusion matrix when done.
   3. User can view mAP, IoU, accuracy, precision, recall, and F1 scores for a completed run
   4. User can view a per-class performance table sortable by any metric, with a bar chart breakdown
   5. User can click a cell in an interactive confusion matrix and see the samples responsible for that cell
-**Plans:** 8/8 plans complete
+**Plans:** 9 plans (8 complete + 1 UAT gap closure)
 
 Plans:
 - [x] 04-01-PLAN.md -- Backend infrastructure: runs SQLite migration, Rust Tauri commands, sidecar router, TypeScript types, npm/pip deps
@@ -123,6 +123,7 @@ Plans:
 - [x] 04-06-PLAN.md -- Gap closure: fix dataset_id wiring gap in runs.py (blocks all benchmark execution)
 - [x] 04-07-PLAN.md -- UAT gap closure: fix _get_dataset_cache import, ImageFolder ann/ filter, cache-miss re-inspection
 - [x] 04-08-PLAN.md -- UAT gap closure: add error-status useEffect in App.tsx so failed runs show correct status in history
+- [ ] 04-09-PLAN.md -- UAT gap closure: fix benchmark navigation dead-end (+ New Run button, onViewResults handler, RunResultsView back button)
 
 ### Phase 5: Results and Error Analysis
 **Goal**: Users can drill into benchmark results to find exactly which predictions failed,
@@ -206,7 +207,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9
 | 1. Foundation | 7/7 | Complete   | 2026-02-19 |
 | 2. Model Registry | 7/7 | Complete   | 2026-02-19 |
 | 3. Dataset Registry | 9/9 | Complete   | 2026-02-23 |
-| 4. Benchmark Execution | 8/8 | Complete   | 2026-02-25 |
+| 4. Benchmark Execution | 8/9 | In progress (UAT gap closure) | - |
 | 5. Results and Error Analysis | 0/TBD | Not started | - |
 | 6. Comparison | 0/TBD | Not started | - |
 | 7. Interpretability | 0/TBD | Not started | - |
