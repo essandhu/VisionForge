@@ -138,6 +138,38 @@ function App() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runProgress.status, activeRunId]);
 
+  // When run errors: persist error status to SQLite, refresh list, clear active run
+  useEffect(() => {
+    if (runProgress.status === 'error' && activeRunId) {
+      const {
+        finalMetrics,
+        perClass,
+        confusionMatrix,
+        predictions,
+        durationSecs,
+      } = runProgress;
+
+      updateRunStatus(
+        activeRunId,
+        'error',
+        finalMetrics ?? {},
+        perClass ?? [],
+        confusionMatrix ?? [],
+        predictions ?? [],
+        durationSecs,
+      )
+        .then(() => refreshRuns())
+        .then(() => {
+          setActiveRunId(null);
+        })
+        .catch((err) => {
+          console.error('[App] Failed to persist error run status:', err);
+          setActiveRunId(null);
+        });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runProgress.status, activeRunId]);
+
   // Global keyboard shortcut: Ctrl+Shift+D toggles the developer console
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
