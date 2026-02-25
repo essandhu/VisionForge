@@ -1,9 +1,9 @@
 ---
-status: complete
+status: diagnosed
 phase: 04-benchmark-execution
 source: 04-01-SUMMARY.md, 04-02-SUMMARY.md, 04-03-SUMMARY.md, 04-04-SUMMARY.md, 04-05-SUMMARY.md, 04-06-SUMMARY.md, 04-07-SUMMARY.md, 04-08-SUMMARY.md
 started: 2026-02-25T23:10:00Z
-updated: 2026-02-25T23:18:00Z
+updated: 2026-02-25T23:20:00Z
 ---
 
 ## Current Test
@@ -83,5 +83,14 @@ skipped: 10
   reason: "User reported: can't start run - once a previous run in the list is active, there is no way for the user to go back to the screen to start another run"
   severity: major
   test: 1
-  artifacts: []
-  missing: []
+  root_cause: "selectedRunId in useRunRegistry is set by two paths (run completion and sidebar click) but never cleared by any user-accessible UI action. Once set, renderMainPanel priority chain makes RunSetupPanel permanently unreachable. No 'New Run' button exists in sidebar or RunResultsView. Bonus: RunProgressDashboard 'View Results' button fires onViewResults which is wired as a no-op."
+  artifacts:
+    - path: "src/App.tsx"
+      issue: "Benchmark sidebar has no 'New Run' button; onViewResults handler is a no-op; sidebar click only sets selectedRunId, never clears it"
+    - path: "src/components/BenchmarkRun/RunResultsView.tsx"
+      issue: "No onNewRun/onBack prop or button — component is a navigation dead end"
+  missing:
+    - "Add '+ New Run' button to benchmark sidebar that calls selectRun(null)"
+    - "Add onNewRun prop to RunResultsView with a back/new-run button in its header"
+    - "Fix onViewResults handler on RunProgressDashboard to call setActiveRunId(null); selectRun(runId)"
+  debug_session: ".planning/debug/no-new-run-navigation.md"
