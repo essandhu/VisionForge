@@ -106,6 +106,7 @@ async def list_samples(
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=1000),
     class_filter: str | None = Query(default=None),
+    root_path: str | None = Query(default=None),
 ):
     """Return a paginated list of dataset samples with annotations.
 
@@ -113,17 +114,31 @@ async def list_samples(
         offset       — starting index (default 0)
         limit        — max samples to return (default 100, max 1000)
         class_filter — optional class name to filter samples by
+        root_path    — optional dataset root path; used to re-inspect on cache miss
+                       (e.g. after sidecar restart when in-memory cache is empty)
 
-    Returns HTTP 422 if dataset_id is not in cache (call /inspect first).
+    Returns HTTP 422 if dataset_id is not in cache and root_path is not provided.
     """
     meta = _datasets_cache.get(dataset_id)
+    if meta is None and root_path:
+        # Cache miss after restart — re-inspect using the provided root_path.
+        # This mirrors POST /datasets/inspect behavior and repopulates the cache
+        # so subsequent thumbnail/sample requests also succeed.
+        try:
+            meta = inspect_dataset(root_path)
+            _datasets_cache[dataset_id] = meta
+        except Exception as exc:
+            return JSONResponse(
+                status_code=422,
+                content={"error": f"Cache miss and re-inspection failed: {exc}"},
+            )
     if meta is None:
         return JSONResponse(
             status_code=422,
             content={
                 "error": (
                     f"Dataset '{dataset_id}' not found in cache. "
-                    "Call POST /datasets/inspect first."
+                    "Call POST /datasets/inspect first or provide root_path query param."
                 )
             },
         )
