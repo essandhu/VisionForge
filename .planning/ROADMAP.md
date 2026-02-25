@@ -121,8 +121,8 @@ Plans:
 - [x] 04-04-PLAN.md -- Metrics results dashboard: run metadata header, metric stat cards, per-class sortable table + recharts bar chart
 - [x] 04-05-PLAN.md -- Confusion matrix: react-konva interactive canvas, cell click drill-down panel, wiring into results view
 - [x] 04-06-PLAN.md -- Gap closure: fix dataset_id wiring gap in runs.py (blocks all benchmark execution)
-- [ ] 04-07-PLAN.md -- UAT gap closure: fix _get_dataset_cache import, ImageFolder ann/ filter, cache-miss re-inspection
-- [ ] 04-08-PLAN.md -- UAT gap closure: add error-status useEffect in App.tsx so failed runs show correct status in history
+- [x] 04-07-PLAN.md -- UAT gap closure: fix _get_dataset_cache import, ImageFolder ann/ filter, cache-miss re-inspection
+- [x] 04-08-PLAN.md -- UAT gap closure: add error-status useEffect in App.tsx so failed runs show correct status in history
 
 ### Phase 5: Results and Error Analysis
 **Goal**: Users can drill into benchmark results to find exactly which predictions failed,
