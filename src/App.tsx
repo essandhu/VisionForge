@@ -138,7 +138,9 @@ function App() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runProgress.status, activeRunId]);
 
-  // When run errors: persist error status to SQLite, refresh list, clear active run
+  // When run errors: persist error status to SQLite, refresh list, keep dashboard visible
+  // Note: we do NOT clear activeRunId on error so the RunProgressDashboard stays
+  // visible with the error message. The user can click "+ New Run" to navigate away.
   useEffect(() => {
     if (runProgress.status === 'error' && activeRunId) {
       const {
@@ -159,12 +161,8 @@ function App() {
         durationSecs,
       )
         .then(() => refreshRuns())
-        .then(() => {
-          setActiveRunId(null);
-        })
         .catch((err) => {
           console.error('[App] Failed to persist error run status:', err);
-          setActiveRunId(null);
         });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -351,7 +349,13 @@ function App() {
                   {/* New Run button — always visible at top */}
                   <div className="p-3 border-b border-gray-800">
                     <button
-                      onClick={() => selectRun(null)}
+                      onClick={() => {
+                        // Clear active run if it errored (so progress dashboard dismisses)
+                        if (activeRunId && runProgress.status === 'error') {
+                          setActiveRunId(null);
+                        }
+                        selectRun(null);
+                      }}
                       className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white rounded transition-colors"
                     >
                       <span className="text-sm leading-none">+</span>
