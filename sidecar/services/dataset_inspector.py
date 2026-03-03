@@ -517,7 +517,10 @@ def parse_huggingface(root_path: str) -> dict:
             if arrow_files:
                 ds = hf_datasets.Dataset.from_file(str(arrow_files[0]))
             else:
-                ds = hf_datasets.Dataset.from_parquet(str(parquet_files[0]))
+                # Parquet: use load_dataset with data_files (from_parquet doesn't exist)
+                ds = hf_datasets.load_dataset(
+                    "parquet", data_files=str(parquet_files[0]), split="train"
+                )
 
             sample_count = len(ds)
 

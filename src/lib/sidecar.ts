@@ -63,3 +63,15 @@ export async function sidecarGet<T>(path: string): Promise<T> {
   const response = await sidecarFetch(path);
   return response.json() as Promise<T>;
 }
+
+/**
+ * POST JSON to sidecar and parse the response into T.
+ */
+export async function sidecarPost<T>(path: string, body: unknown): Promise<T> {
+  const response = await sidecarFetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return response.json() as Promise<T>;
+}
